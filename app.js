@@ -312,7 +312,7 @@ function settings(){
 <div class="sh2">Данные</div><div class="grp">${R(ICO.up,'Экспорт',ch(''),'exp')}${R(ICO.dn,'Импорт',ch(''),'imp')}</div>
 ${typeof dmSettingsRows=='function'?dmSettingsRows():''}
 <div class="sh2">Сброс</div><div class="grp">${R(ICO.tr,'Сбросить всё','','rall','','dg')}</div>
-<div class="sh2">О приложении</div><div class="grp">${R(ICO.inf,'Версия',`<span class="v">${VER} · ${VER_DATE}</span>`,'nop')}${R(ICO.spk,'Что нового',ch(''),'wn')}</div>`;
+<div class="sh2">О приложении</div><div class="grp">${R(ICO.inf,'Версия',`<span class="v">${VER} · ${VER_DATE}</span>`,'nop')}</div>`;
 }
 
 // Preserve focus, scroll position and animations when only data changes.
