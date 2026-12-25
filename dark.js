@@ -461,7 +461,7 @@ const pinWait=ms=>ms>=6e4?Math.ceil(ms/6e4)+' мин':Math.ceil(ms/1000)+' с';
 const pinHash=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('rd-dm:'+v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 A.dmPin=()=>{
   PINV='';
-  modal(`<div class="dmpin"><h3>Введите код</h3><div class="dmdots">${'<i></i>'.repeat(5)}</div><div class="dmpe" id="dmpe"></div>
+  modal(`<div class="dmpin"><div class="dmvault"><div class="dmdots">${[0,1,2,3,4].map(n=>`<i style="--i:${n}"></i>`).join('')}</div><img src="rd-silver.jpg" alt=""></div><h3>Введите код</h3><div class="dmpe" id="dmpe" aria-live="polite"></div>
   <div class="dmkeys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-a="dmK" data-k="${n}">${n}</button>`).join('')}<button class="dmko" data-a="close">Отмена</button><button data-a="dmK" data-k="0">0</button><button class="dmko" data-a="dmK" data-k="x" aria-label="Стереть">⌫</button></div></div>`);
 };
 A.dmK=async({k})=>{
@@ -474,7 +474,8 @@ A.dmK=async({k})=>{
   PINBUSY=true;let ok=false;
   try{ok=await pinHash(PINV)===PIN_HASH}catch(e){PINBUSY=false;msg.textContent='Нужен запуск по https';return}
   PINBUSY=false;if(!box.isConnected)return;
-  if(ok){pinStore({n:0,l:0,until:0});DMX.u=true;saveDmx();close();render();toast('Доступ открыт. Режим в настройках');return}
+  if(ok){pinStore({n:0,l:0,until:0});DMX.u=true;saveDmx();PINBUSY=true;box.closest('.dmpin').classList.add('ok');msg.textContent='Доступ открыт';
+    setTimeout(()=>{PINBUSY=false;if(box.isConnected)close();render();toast('Режим в настройках')},900);return}
   p.n++;box.classList.add('bad');try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
   if(p.n>=5){const ms=[3e4,3e5,36e5][Math.min(p.l,2)];p={n:0,l:p.l+1,until:Date.now()+ms};msg.textContent='Слишком много попыток. Подожди '+pinWait(ms)}else msg.textContent='Неверный код';
   pinStore(p);
@@ -483,22 +484,7 @@ A.dmK=async({k})=>{
 A.dmLock=()=>modal(`<h3>Заблокировать доступ?</h3><small>${DARK?'Dark Mode отключится и будет скрыт':'Dark Mode будет скрыт'} до повторного ввода кода. Данные режима сохранятся.</small><div class="row" style="margin-top:14px"><button class="b" style="flex:1" data-a="dmLockOk">Заблокировать</button><button class="b gh" style="flex:1" data-a="close">Отмена</button></div>`);
 A.dmLockOk=()=>{close();const lock=()=>{DMX.u=false;DMX.a=false;saveDmx();render()};if(DARK)dmFx(false,lock);else lock()};
 A.dmOn=()=>{if(DMX.u)dmFx(true)};
-A.dmOff=()=>dmFx(false,dmSeal);
-
-/* ---------- автоблокировка ---------- */
-function dmSeal(){DMX.u=false;DMX.a=false;saveDmx();render()}
-function dmAutoLock(){
-  if(!DMX.u&&!$('.dmpin'))return;
-  close();DMX.u=false;DMX.a=false;
-  if(DARK)dmSwitch(false);else{saveDmx();render()}
-}
-/* выбор фото или файла сворачивает приложение на Android: в этот момент не блокируем */
-let PICK=0,AWAY=0;
-document.addEventListener('click',e=>{if(e.target.matches('input[type=file]'))PICK=Date.now()},true);
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(Date.now()-PICK<3000)AWAY=Date.now();else dmAutoLock()}
-  else{if(AWAY&&Date.now()-AWAY>12e4)dmAutoLock();AWAY=0;PICK=0}
-});
+A.dmOff=()=>dmFx(false);
 
 /* ---------- переключение режима и анимация ---------- */
 function dmSwitch(toDark){

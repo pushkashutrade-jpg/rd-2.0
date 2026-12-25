@@ -219,7 +219,7 @@ svg rect.bar-r{fill:var(--inv)}
 #buddy .x{font-size:20px;color:var(--mu);line-height:1;font-weight:300}
 .pulse{animation:pu .8s}
 html.nt,html.nt *,html.nt *::before,html.nt *::after{transition:none!important}
-@media(prefers-reduced-motion:reduce){*:where(:not(#dmfx,#dmfx *)),*:where(:not(#dmfx,#dmfx *))::before,*:where(:not(#dmfx,#dmfx *))::after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*:where(:not(#dmfx,#dmfx *,.dmpin,.dmpin *)),*:where(:not(#dmfx,#dmfx *,.dmpin,.dmpin *))::before,*:where(:not(#dmfx,#dmfx *,.dmpin,.dmpin *))::after{animation:none!important;transition:none!important}}
 .wnl{line-height:1.6;font-weight:500;font-size:14px;margin:8px 0}.wnl b{display:block;margin-top:8px;font-size:15px}
 #pb{margin:0 4px}
 .cch{position:absolute;top:12px;right:12px;min-width:30px;height:26px;padding:0 8px;border:0;border-radius:999px;background:var(--s1);color:var(--tx);font-size:13px;font-weight:800;line-height:1;z-index:2}
@@ -544,15 +544,23 @@ html[data-mode=dm] .pos{color:var(--em)}html[data-mode=dm] .neg{color:var(--rd)}
 .dmach b{color:var(--sv);font-size:15px}.dmach span{font-size:13px;line-height:1.25}.dmach small{grid-column:2;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
 details>summary{cursor:pointer}
 /* PIN */
-.dmpin{text-align:center}.dmpin h3{margin:6px 0 16px}
-.dmdots{display:flex;justify-content:center;gap:14px;margin-bottom:8px}.dmdots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--mu);transition:background .15s,border-color .15s,transform .15s}
-.dmdots i.on{background:var(--dr2);border-color:var(--dr2);transform:scale(1.1)}
-.dmdots.bad{animation:dmsh .4s}.dmdots.bad i{border-color:var(--rd);background:var(--rd)}
-@keyframes dmsh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-.dmpe{min-height:20px;font-size:13px;color:var(--rd);margin-bottom:8px}
-.dmkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:300px;margin:0 auto}
-.dmkeys button{height:58px;border-radius:50%;width:58px;justify-self:center;background:var(--s1);border:1px solid var(--ln);font-size:22px;font-weight:600;transition:transform .12s,background .15s}
-.dmkeys button:active{transform:scale(.92);background:var(--s3)}.dmkeys .dmko{background:none;border-color:transparent;font-size:14px;color:var(--mu)}
+.sh:has(.dmpin){max-height:100%;height:100%;border-radius:0;display:flex;background:radial-gradient(circle at 50% 22%,#3a0a16 0,#0a0306 45%,#000 75%);color:#fff}
+.dmpin{margin:auto;width:100%;text-align:center}.dmpin h3{margin:18px 0 4px;letter-spacing:.06em}
+.dmvault{position:relative;width:150px;height:150px;margin:0 auto}
+.dmvault img{position:absolute;inset:20px;width:110px;height:110px;border-radius:50%;object-fit:cover}
+.dmdots{position:absolute;inset:0}
+.dmdots i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from calc(var(--i)*72deg + 5deg),var(--seg,#ffffff24) 62deg,#0000 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 8px),#000 0);mask:radial-gradient(farthest-side,#0000 calc(100% - 8px),#000 0);transition:transform .35s}
+.dmdots i.on{--seg:#ff2d55;transform:scale(1.07)}
+.dmdots.bad{animation:dmsh .4s}.dmdots.bad i{--seg:#ff453a}
+.dmpin.ok .dmdots{animation:dmspin .9s cubic-bezier(.6,0,.2,1)}.dmpin.ok i{--seg:#fff}
+.dmpin.ok .dmvault{filter:drop-shadow(0 0 22px #ff2d55)}
+@keyframes dmspin{to{transform:rotate(360deg) scale(1.14)}}
+.dmpe{min-height:20px;font-size:13px;color:#ff6b7d;margin-bottom:12px}
+.dmkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:290px;margin:0 auto}
+.dmkeys button{width:72px;height:72px;justify-self:center;border-radius:26px;color:#fff;font-size:27px;font-weight:300;background:linear-gradient(160deg,#ffffff1c,#ffffff05);border:1px solid #ffffff1f;box-shadow:inset 0 1px 0 #ffffff26;transition:transform .12s,background .15s,border-radius .2s}
+.dmkeys button:active{transform:scale(.9);border-radius:50%;background:#ff2d55}
+.dmkeys .dmko{background:none;border-color:transparent;box-shadow:none;font-size:14px;color:#ffffff8c}
+@media(max-height:640px){.dmvault{zoom:.75}.dmkeys button{height:58px;width:58px}.dmkeys{gap:8px}}
 /* анимация перехода */
 /* смена режима: затвор из лезвий и затмение */
 #dmfx{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;touch-action:none;overflow:hidden}

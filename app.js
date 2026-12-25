@@ -119,7 +119,7 @@ function readKey(k){try{const r=localStorage.getItem(k);return r?JSON.parse(r):n
 let FRESH=false;
 /* ===== Dark Mode: независимое хранилище (ключ rd2_dm), флаги доступа в rd2_dmx ===== */
 const DKEY='rd2_dm',DMKEY='rd2_dmx',DMK=['weight','waist','chest','arm'];
-let DMX={u:false,a:false}; /* после перезапуска всегда заблокировано */
+let DMX=(()=>{const o=readKey(DMKEY);return{u:!!(o&&o.u),a:!!(o&&o.u&&o.a)}})();
 let DARK=DMX.a;
 const saveDmx=()=>{try{localStorage.setItem(DMKEY,JSON.stringify({u:DMX.u?1:0,a:DMX.u&&DMX.a?1:0}))}catch(e){}};
 const SKEY=()=>DARK?DKEY:'rd2';
