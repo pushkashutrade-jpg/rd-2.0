@@ -593,3 +593,5 @@ details>summary{cursor:pointer}
 
 html.dmvt::view-transition{background:#000}
 html.dmvt::view-transition-old(root),html.dmvt::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+.brand img.m2{width:100px;height:56.25px;object-fit:contain;transform:translateX(-18px)}

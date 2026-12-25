@@ -120,7 +120,7 @@ let FRESH=false;
 /* ===== Dark Mode: независимое хранилище (ключ rd2_dm), флаги доступа в rd2_dmx ===== */
 const DKEY='rd2_dm',DMKEY='rd2_dmx',DMK=['weight','waist','chest','arm'];
 let DMX=(()=>{const o=readKey(DMKEY);return{u:!!(o&&o.u),a:!!(o&&o.u&&o.a)}})();
-let DARK=DMX.a;
+DMX.a=false;let DARK=false; /* запуск всегда в обычном режиме */
 const saveDmx=()=>{try{localStorage.setItem(DMKEY,JSON.stringify({u:DMX.u?1:0,a:DMX.u&&DMX.a?1:0}))}catch(e){}};
 const SKEY=()=>DARK?DKEY:'rd2';
 const isDay=x=>typeof x=='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
