@@ -9,7 +9,7 @@ function trend(key,title,unit){
   const values=points.map(p=>p.value),last=values.at(-1);
   const low=key==='mood'?1:Math.min(...values)-.5,high=key==='mood'?5:Math.max(...values)+.5;
   const xy=points.map(p=>[8+p.i*284/(period-1),76-68*(p.value-low)/(high-low)]);
-  return `<section class="c"><div class="row sp"><h3>${title}</h3><b>${last?NF.format(last)+unit:'—'}</b></div>
+  return `<section class="c ${key==='mood'?'mood-graph':''}"><div class="row sp"><h3>${title}</h3><b>${last?NF.format(last)+unit:'—'}</b></div>
   ${points.length?`<svg viewBox="0 0 300 88" width="100%" aria-label="${title}">
   <path d="M8 8H292M8 42H292M8 76H292" stroke="var(--ln)" stroke-dasharray="3 4"/>
   <polyline points="${xy.join(' ')}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
@@ -39,34 +39,27 @@ A.measure=({d=sel})=>{
   });
 };
 A.span=d=>{period=+d.n;render()};
-function body(){
-  const tabs=[['overview','Сводка'],['plans','Дневник']];
-  const nav=screenHead('Тело')+`<div class="seg">${tabs.map(([k,l])=>`<div data-a="training" data-k="${k}" class="${trainingTab===k?'on':''}">${l}</div>`).join('')}</div>`;
-  if(trainingTab==='plans')return nav+strip()+plans();
-  const b=bodyState(sel),month=pd(sel),stat=monthStat(month.getFullYear(),month.getMonth());
-  const week=daysTo(add(mon(sel),6),7).map(workoutStats);
-  return nav+bodyCal(1)+`<div class="c focus"><div class="row sp"><h3>${dateLabel(sel)}</h3><button class="b sm" data-a="measure">Замер</button></div>
+function recoveryView(){
+  const b=bodyState(sel);
+  return bodyCal(1)+`<div class="c focus"><div class="row sp"><h3>${dateLabel(sel)}</h3><button class="b sm" data-a="measure">Замер</button></div>
   <div class="stats">${metric('Энергия',b.energy||'—')}${metric('Сон',b.sleep==null?'—':Math.floor(Math.round(b.sleep*60)/60)+':'+String(Math.round(b.sleep*60)%60).padStart(2,'0'))}${metric('Самочувствие',b.mood||'—')}</div></div>
-  <section class="c"><div class="row sp"><button class="link fold" data-a="foldWork" aria-expanded="${!S.hideWork}">Тренировки <span>${S.hideWork?"＋":"−"}</span></button><button class="link" data-a="mgoal">Цель месяца ›</button></div>
-  <div ${S.hideWork?"hidden":""}>${workoutRows(sel)}</div><div class="stats">${metric('Неделя',week.reduce((a,r)=>a+r[0],0))}${metric('Месяц',stat.dn)}${metric('Цель',S.mGoal||'—')}</div>
-  <div class="row"><button class="b sm" data-a="bodyDetail">+ Разовая</button><button class="b gh sm" data-a="cycleEdit">Цикл</button></div></section>
   <div class="seg">${[7,14,30].map(n=>`<div class="${period===n?'on':''}" data-a="span" data-n="${n}">${n} дней</div>`).join('')}</div>
   ${trend('weight','Вес',' кг')}${trend('mood','Самочувствие','/5')}`;
 }
 let openedProgram=null;
-A.foldWork=()=>{S.hideWork=!S.hideWork;render()};
+A.foldWork=()=>{S.hideWork=S.hideWork===false;render()};
 A.foldProgram=({i})=>{openedProgram=openedProgram===i?null:i;render()};
 A.library=()=>A.training({k:'plans'});
 A.training=({k})=>{tab=2;trainingTab=k;render();$('#v').scrollTop=0;};
 function plans(){
   return `<div class="row sp"><button class="link" data-a="today">${dateLabel(sel)}</button><button class="b sm" data-a="program">+ Программа</button></div>
-  ${S.programs.map(p=>{
+  ${[...S.programs,...S.programArchive.filter(p=>S.logs[sel]?.[p.id]?.length)].map(p=>{
     const log=S.logs[sel]?.[p.id]||[];
     const open=openedProgram===p.id;
     const total=p.items.reduce((n,e)=>n+e.sets,0);
-    return `<article class="c diary"><button class="diary-head" data-a="foldProgram" data-i="${p.id}" aria-expanded="${open}"><strong>${esc(p.name)}</strong><small>${log.length} / ${total}</small><span>${open?'−':'＋'}</span></button>
-    <div ${open?'':'hidden'}><div class="row sp"><small>Подходы</small><button class="link" data-a="program" data-i="${p.id}">Изменить</button></div>
-    ${p.items.map((e,i)=>`<div class="exercise"><b>${esc(e.name)}</b><br><small>${e.sets} × ${esc(e.reps)} · ${esc(e.note||'свой вес')}</small><div class="sets">${Array.from({length:e.sets},(_,j)=>`<button aria-pressed="${log.includes(i+'-'+j)}" data-a="setDone" data-i="${p.id}" data-k="${i}-${j}" class="${log.includes(i+'-'+j)?'marked':''}">${j+1}</button>`).join('')}</div></div>`).join('')}
+    return `<article class="c diary"><button class="diary-head" data-a="foldProgram" data-i="${p.id}" aria-expanded="${open}"><strong>${esc(p.name)}${p.archived?' · архив':''}</strong><small>${log.length} / ${total}</small><span>${open?'−':'＋'}</span></button>
+    <div ${open?'':'hidden'}><div class="row sp"><small>Подходы</small>${p.archived?'':`<button class="link" data-a="program" data-i="${p.id}">Изменить</button>`}</div>
+    ${!open?'':p.items.map((e,i)=>`<div class="exercise"><b>${esc(e.name)}</b><br><small>${e.sets} × ${esc(e.reps)} · ${esc(e.note||'свой вес')}</small><div class="sets">${Array.from({length:e.sets},(_,j)=>`<button ${p.archived?'disabled':''} aria-pressed="${log.includes(i+'-'+j)}" data-a="setDone" data-i="${p.id}" data-k="${i}-${j}" class="${log.includes(i+'-'+j)?'marked':''}">${j+1}</button>`).join('')}</div></div>`).join('')}
     </div></article>`;
   }).join('')||'<div class="c">Создай программу, добавь упражнения и отмечай подходы по мере выполнения.</div>'}`;
 }
@@ -87,7 +80,10 @@ A.program=({i})=>{
 };
 A.moreExercise=()=>$('#exercises').insertAdjacentHTML('beforeend',exerciseRow());
 A.removeExercise=(_,el)=>el.closest('fieldset').remove();
-A.deleteProgram=({i})=>{if(confirm('Удалить программу?')){S.programs=S.programs.filter(p=>p.id!==i);close();render()}};
+function archiveProgram(p){
+  if(p&&Object.values(S.logs).some(day=>day[p.id]?.length))S.programArchive.push({...p,archived:true});
+}
+A.deleteProgram=({i})=>{if(confirm('Удалить программу?')){archiveProgram(S.programs.find(p=>p.id===i));S.programs=S.programs.filter(p=>p.id!==i);close();render()}};
 A.saveProgram=({i})=>{
   const name=$('#programName').value.trim(),items=[...document.querySelectorAll('#exercises fieldset')].map(row=>{
     const [name,n,reps,note]=[...row.querySelectorAll('input')].map(el=>el.value.trim());
@@ -96,9 +92,9 @@ A.saveProgram=({i})=>{
   if(!name||!items.length||items.some(e=>!e.name||!e.reps||!Number.isInteger(e.sets)||e.sets<1||e.sets>50))return $('#er').textContent='Укажи название, упражнения, 1–50 подходов и повторы';
   const p=S.programs.find(x=>x.id===i);
   if(p){
-    if(JSON.stringify(items)!==JSON.stringify(p.items)&&Object.values(S.logs).some(day=>day[i]?.length)){
-      if(!confirm('Состав изменился. Сбросить отметки подходов этой программы?'))return;
-      for(const day of Object.values(S.logs))delete day[i];
+    if((items.length!==p.items.length||items.some((e,k)=>e.name!==p.items[k].name||e.sets!==p.items[k].sets))&&Object.values(S.logs).some(day=>day[i]?.length)){
+      if(!confirm('Сохранить старые подходы в архиве и начать новую версию?'))return;
+      archiveProgram(p);p.id=i=uid();S.diaryIds.push(i);
     }
     Object.assign(p,{name,items});
   }else { i=uid(); S.programs.push({id:i,name,items}); S.diaryIds.push(i); }

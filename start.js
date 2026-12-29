@@ -38,7 +38,7 @@ function resetViewport(){
     if(fieldFocused())return;
     fitViewport();
     if(scrollX||scrollY||(vv&&vv.offsetTop))scrollTo(0,0);
-    if($('#nv').firstChild)navBub(navIdx(),true);
+    if(!NB.run&&!NB.drag&&$('#nv').firstChild)navBub(navIdx());
   },80);
 }
 function focusField(field){
@@ -56,7 +56,14 @@ document.addEventListener('focusin',e=>{
   if(sh&&f.matches(textFields))setTimeout(()=>{if(document.activeElement===f)f.scrollIntoView({block:'nearest',behavior:'smooth'})},320);
 });
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(!fieldFocused())resetViewport()},60)});
-document.addEventListener('pointerdown',e=>{mdDown=e.target.id==='md'},true);
+let backdropFocused=false,closingUntil=0;
+document.addEventListener('pointerdown',e=>{
+  mdDown=e.target.id==='md';backdropFocused=mdDown&&fieldFocused();
+},true);
+document.addEventListener('input',e=>{if(e.target.closest('#md'))modalDirty=true});
+document.addEventListener('keydown',e=>{
+  if(!rdLocked()&&e.key==='Escape'&&modalOpen()){e.preventDefault();if(!modalDirty||confirm('Закрыть без сохранения?'))close()}
+});
 // A drag or long press owns only its own release. Never debounce the next tap.
 let press=null,ignoreRelease=false,multiTouch=false;
 function clearPress(){
@@ -64,7 +71,7 @@ function clearPress(){
   press=null;
 }
 document.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary){multiTouch=true;ignoreRelease=true;clearPress();endCount();clearTimeout(lpT);return}
+  if(!e.isPrimary){multiTouch=true;ignoreRelease=true;clearPress();endCount();;return}
   clearPress();ignoreRelease=false;multiTouch=false;
   if(e.button!==0||e.target.closest('input,textarea,select,label'))return;
   const el=e.target.closest('[data-a],button,.t,summary');
@@ -75,13 +82,16 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
   if(!press||e.pointerId!==press.id)return;
   if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>12){
-    ignoreRelease=true;clearPress();clearTimeout(lpT);endCount();
+    ignoreRelease=true;clearPress();;endCount();
   }
 },true);
 document.addEventListener('pointerup',clearPress,true);
 document.addEventListener('pointercancel',()=>{ignoreRelease=true;clearPress()},true);
-window.addEventListener('blur',()=>{clearPress();clearTimeout(lpT)});
+window.addEventListener('blur',()=>{clearPress();});
 document.addEventListener('keydown',e=>{
+  if(rdLocked()||!rdReady||modalOpen())return;
+  if(!e.repeat&&e.target.matches('.select22 [role=button]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click();return}
+  if(!e.repeat&&e.target.matches('#nv [data-n]')&&['Enter',' '].includes(e.key)){e.preventDefault();A.go(e.target.dataset);return}
   if(!e.repeat&&e.target.matches('[role=checkbox][data-a=tg]')&&['Enter',' '].includes(e.key)){
     e.preventDefault();e.target.click();
   }
@@ -90,6 +100,8 @@ document.addEventListener('contextmenu',e=>{
   if(!e.target.closest('input,select,textarea,[contenteditable=true],a'))e.preventDefault();
 });
 document.addEventListener('click',e=>{
+  if(rdLocked())return;
+  if(performance.now()<closingUntil&&e.isTrusted&&e.detail>0&&!modalOpen()){e.preventDefault();return}
   if(ignoreRelease&&e.isTrusted&&e.detail>0){e.preventDefault();return}
   if(e.target.closest('input,textarea,select,option'))return;
   let el=e.target.closest('[data-a]');
@@ -99,11 +111,12 @@ document.addEventListener('click',e=>{
     if(e.target!==el)return;
     /* закрывать по подложке только если и нажатие началось на ней, и поле не в фокусе */
     if(!mdDown)return;
-    if(fieldFocused()){document.activeElement.blur();return}
+    if(backdropFocused||fieldFocused()){document.activeElement.blur();return}
+    if(modalDirty&&!confirm('Закрыть без сохранения?'))return;
   }
   if(!NB.rm&&el.id!=='md'&&el.animate)el.animate([{opacity:.64},{opacity:1}],{duration:155,easing:'ease-out'});
   const previous=$('#md .sh');
-  const f=A[el.dataset.a];if(f)f(el.dataset,el,e);
+  const f=Object.hasOwn(A,el.dataset.a)&&A[el.dataset.a];if(f){const response=f(el.dataset,el,e);response?.catch?.(err=>{console.warn('RD action',err.name);toast('Не удалось выполнить действие. Повтори попытку.')})}
   const sheet=$('#md.open .sh');
   if(sheet && sheet!==previous){
     const first=sheet.querySelector('input:not([type=hidden]):not([type=file]),textarea,select');
@@ -119,51 +132,41 @@ document.addEventListener('keydown',e=>{
   e.target.blur();A.ok();
 });
 document.addEventListener('pointerdown',()=>{LT=Date.now()},{passive:true});
-/* удержание профиля 10 секунд открывает ввод кода; фото меняется внутри профиля */
-let lpAt=0;
-document.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||!e.target.closest('#pb'))return;
-  clearTimeout(lpT);lpAt=Date.now();
-  lpT=setTimeout(()=>{ignoreRelease=true;lpAt=0;if(DMX.u)toast('Режим уже в настройках');else A.dmPin()},10000);
-});
-['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,()=>{
-  clearTimeout(lpT);
-  if(lpAt&&Date.now()-lpAt>800)ignoreRelease=true;
-  lpAt=0;
-},true));
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.id=='imp'){impArm=false;return}
   if(t.tagName!='TEXTAREA'||t.dataset.w==null)return;
   DR[t.dataset.w]=t.value;const b=$('#psv');if(b)b.classList.toggle('gh',!dirty());
 });
 document.addEventListener('change',e=>{
   const t=e.target,f=t.files&&t.files[0];if(!f)return;
-  if(t.id=='impf'){const r=new FileReader();r.onload=()=>{$('#imp').value=r.result;impArm=false;const i=$('#impi');if(i)i.textContent='Файл «'+f.name+'» загружен. Нажмите «Импортировать».'};r.onerror=()=>toast('Не удалось прочитать файл');r.readAsText(f)}
-  else if(t.id=='avf')openCrop(f,d=>{S.avatar=d;render();toast('Фото обновлено')});
+  if(t.id=='avf'){const owner=S;openCrop(f,d=>{if(owner!==S)return;S.avatar=d;render();toast('Фото обновлено')})}else return;
   setTimeout(()=>{try{t.value=''}catch(e){}},0);
 });
 let day=T();
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){flush();return}
-  if(T()!=day){if(sel==day)sel=T();day=T();if(!modalOpen()&&tab!=6)render()}
-  checkRemind();updRates();setTimeout(checkBuddy,1000);
-});
-addEventListener('pagehide',flush);
-if('serviceWorker' in navigator){
-  addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+function updateDay(){
+  const now=T();if(now===day||modalOpen()||dirty()||fieldFocused())return;
+  if(sel===day)sel=now;
+  day=now;render();
 }
-setInterval(()=>{if(T()!=day){if(sel==day)sel=T();day=T();if(!modalOpen()&&tab!=6)render()}checkRemind();checkBuddy()},60000);
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+document.addEventListener('focusout',()=>setTimeout(()=>{updateDay();},50));
+document.addEventListener('visibilitychange',()=>{
+  if(!rdReady)return;
+  if(document.hidden){flush();return}
+  updateDay();
+  checkRemind();setTimeout(checkBuddy,1000);
+});
+addEventListener('pagehide',()=>{if(rdReady)flush()});
+setInterval(()=>{if(rdReady&&!rdLocked()){updateDay();checkRemind();checkBuddy()}},60000);
 
-const NAVL=['Главная','План','Тело','Деньги','Стрики'];
-const NAVS=()=>DARK?[0,2,4]:[0,1,2,3,4],navIdx=()=>NAVS().indexOf(tab),NAVLD={4:'Стрик'};
+
+const NAVL=['Главная','План','Тело','Деньги','Стрики','Настройки','Профиль','Прогресс'];
+const NAVS=()=>[0,2,7,6],navIdx=()=>NAVS().indexOf(({1:0,3:0,4:0,5:6})[tab]??tab);
 /* жидкая обводка: пружина с растяжением по скорости */
 const NB={x:0,v:0,tx:0,s:1,sv:0,ts:1,w:0,run:false,t0:0,drag:false,rm:matchMedia('(prefers-reduced-motion:reduce)').matches};
 const navItems=()=>$('#nv').querySelectorAll('div');
 function nbDraw(){const b=$('#nv').firstChild,sp=Math.min(.22,Math.abs(NB.v)/1400);b.style.transform=`translate3d(${NB.x.toFixed(2)}px,0,0) scale(${(NB.s*(1+sp)).toFixed(3)},${(NB.s*(1-sp*.5)).toFixed(3)})`}
 function nbLoop(t){
-  const dt=Math.min(.032,(t-NB.t0)/1000||.016);NB.t0=t;
+  const dt=Math.max(.001,Math.min(.032,(t-NB.t0)/1000||.016));NB.t0=t;
   const K=NB.drag?420:260,C=NB.drag?30:22;
   NB.v+=((NB.tx-NB.x)*K-NB.v*C)*dt;NB.x+=NB.v*dt;
   NB.sv+=((NB.ts-NB.s)*300-NB.sv*20)*dt;NB.s+=NB.sv*dt;
@@ -173,18 +176,19 @@ function nbLoop(t){
 function nbGo(tx,ts,snap){NB.tx=tx;NB.ts=ts;if(snap||NB.rm){NB.x=tx;NB.v=0;NB.s=ts;NB.sv=0;nbDraw();return}if(!NB.run){NB.run=true;NB.t0=performance.now();requestAnimationFrame(nbLoop)}}
 function navBub(i,snap,sc){const nv=$('#nv');if(i<0){nv.classList.remove('has');return}const it=navItems()[i];if(!it)return;nv.firstChild.style.width=it.offsetWidth+'px';NB.w=it.offsetWidth;const was=nv.classList.contains('has');nv.classList.add('has');nbGo(it.offsetLeft,sc||1,snap||!was)}
 function renderNav(){
-  const nv=$('#nv'),mk=DARK?'d':'n',rebuilt=!nv.firstChild||nv.dataset.m!==mk;
-  if(rebuilt){nv.dataset.m=mk;nv.innerHTML='<i class="nbub"></i>'+NAVS().map(t=>`<div data-n="${t}"><b>${svg(NAVIC[t])}</b>${DARK&&NAVLD[t]||NAVL[t]}</div>`).join('')}
-  navItems().forEach((e,i)=>e.classList.toggle('on',navIdx()==i));
+  const nv=$('#nv'),mk=interfaceLang(),rebuilt=!nv.firstChild||nv.dataset.m!==mk;
+  if(rebuilt){nv.dataset.m=mk;nv.innerHTML='<i class="nbub"></i>'+NAVS().map(t=>`<div role="button" tabindex="0" aria-label="${navigationName(t)}" data-n="${t}"><b>${art22(nav22[t],23)}</b></div>`).join('')}
+  navItems().forEach((e,i)=>{e.classList.toggle('on',navIdx()==i);e.setAttribute('aria-current',navIdx()==i?'page':'false')});
   navBub(navIdx(),rebuilt);
 }
 /* нижнее меню: зажать и вести пальцем, обводка течёт за пальцем */
 (function(){
   const nv=$('#nv');let on=false,hv=-1;
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),home=()=>navBub(navIdx());
-  const idx=(x,y)=>{const r=nv.getBoundingClientRect();if(y<r.top-16||y>r.bottom+12||x<r.left-10||x>r.right+10)return -1;const n=NAVS().length,w=(r.width-16)/n;return cl(Math.floor((x-r.left-8)/w),0,n-1)};
+
+  const idx=(x,y)=>{const r=nv.getBoundingClientRect();if(y<r.top-16||y>r.bottom+12||x<r.left-10||x>r.right+10)return -1;const a=navItems(),w=a[0].offsetWidth;return cl(Math.floor((x-r.left-a[0].offsetLeft)/w),0,a.length-1)};
   const mark=i=>{hv=i;navItems().forEach((e,k)=>e.classList.toggle('hv',k==i))};
-  nv.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0||on)return;on=true;NB.drag=false;try{nv.setPointerCapture(e.pointerId)}catch(x){}nv.classList.add('prs');const i=idx(e.clientX,e.clientY);mark(i);if(i>=0)navBub(i,false,1.08)});
+  nv.addEventListener('pointerdown',e=>{if(!rdReady||rdLocked()||!e.isPrimary||e.button!==0||on||modalOpen()||performance.now()<closingUntil)return;on=true;NB.drag=false;try{nv.setPointerCapture(e.pointerId)}catch(x){}nv.classList.add('prs');const i=idx(e.clientX,e.clientY);mark(i);if(i>=0)navBub(i,false,1.08)});
   nv.addEventListener('pointermove',e=>{
     if(!on||!e.isPrimary)return;const i=idx(e.clientX,e.clientY);if(i!=hv)mark(i);
     if(i<0){NB.drag=false;home();return}
@@ -225,10 +229,10 @@ function positionSelectors(){
 addEventListener('resize',positionSelectors);
 document.fonts?.ready.then(positionSelectors);
 document.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0||slide)return;
+  if(!e.isPrimary||e.button!==0||slide||performance.now()<closingUntil)return;
   const item=e.target.closest('[data-a]');
   const track=item?.parentElement;
-  if(!track?.matches(selectorTracks)||item.tagName==='BUTTON')return;
+  if(!track?.matches(selectorTracks)||(item.tagName==='BUTTON'&&!item.classList.contains('chip22')))return;
   slide={track,item,id:e.pointerId,x:e.clientX,y:e.clientY,dragging:false,time:performance.now()};
 });
 document.addEventListener('pointermove',e=>{
@@ -248,7 +252,8 @@ document.addEventListener('pointermove',e=>{
   }
   const center=e.clientX-rect.left+track.scrollLeft;
   const distance=item=>Math.abs(center-item.offsetLeft-item.offsetWidth/2);
-  const items=[...track.querySelectorAll(':scope > div[data-a]')];
+  const items=[...track.querySelectorAll(':scope > div[data-a],:scope > .chip22')];
+  if(!items.length){slide=null;return}
   slide.item=items.reduce((a,b)=>distance(a)<distance(b)?a:b);
   moveHighlight(track,slide.item,center);
 });
@@ -268,28 +273,3 @@ function endSlide(e){
 }
 document.addEventListener('pointerup',endSlide);
 document.addEventListener('pointercancel',endSlide);
-
-function showTransferNotice(){
-  const key='rd-transfer-2:'+location.pathname.replace(/index\.html$/,'');
-  try{if(localStorage.getItem(key))return}catch{}
-  modal(`<section role="dialog" aria-labelledby="transfer-title" aria-modal="true">
-    <h2 id="transfer-title">Важно · переход на RD 2.0</h2>
-    <p>Если ты уже пользуешься RD, перенеси данные перед началом работы.</p>
-    <p>1. В старой версии открой <b>Настройки → Экспорт → Скопировать</b>.</p>
-    <p>2. Открой RD по новой ссылке, чтобы загрузить обновление.</p>
-    <p>3. Если данные не появились, выбери <b>Импорт</b>, вставь скопированный текст и подтверди замену данных.</p>
-    <small>Если всё уже на месте или ты впервые в RD, нажми «Продолжить».</small>
-    ${FRESH?'':'<button class="b gh full" data-a="exp">Экспорт данных</button>'}
-    <button class="b full" data-a="imp">Импорт из текста</button>
-    <button class="b gh full" data-a="close">Продолжить</button>
-  </section>`);
-  try{localStorage.setItem(key,'1')}catch{}
-}
-S.seenVer=VER;
-flush();
-render();
-showTransferNotice();
-setTimeout(checkRemind,700);
-setTimeout(updRates,1200);
-setTimeout(checkBuddy,3000);
-

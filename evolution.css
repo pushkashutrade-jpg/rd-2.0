@@ -1,0 +1,59 @@
+:root{--green:#57df9b;--accent:var(--tx);--mu:#98989f}
+:root[data-theme=light]{--green:#09794b;--mu:#64646d}
+:root[data-look=batman]{--accent:#ebc35c;--bg:#060709;--cd:#121417;--s1:#212327}
+:root[data-look=titanium]{--accent:#c2d5ec;--bg:#101317;--cd:#1b2027;--s1:#2a3039;--ln:#313946}
+:root[data-look=crimson]{--accent:#ff727f;--bg:#0b0709;--cd:#191214;--s1:#271d20}
+:root[data-theme=light][data-look=batman]{--accent:#936500;--bg:#f4f3ef;--cd:white;--s1:#eeebe2}
+:root[data-theme=light][data-look=titanium]{--accent:#44617b;--bg:#eef2f6;--cd:white;--s1:#e5eaf0;--ln:#dfe3e9}
+:root[data-theme=light][data-look=crimson]{--accent:#af223f;--bg:#f8f2f3;--cd:white;--s1:#f6e8ed}
+:root[data-accent=green]{--accent:var(--green)}
+:root[data-accent=mono]{--accent:var(--tx)}
+.brand,.nav .on,.nav .hv{color:var(--accent)}
+.nav .nbub{border-color:var(--accent)}
+.bar i,.ck.on,.sw.on{background:var(--accent)}
+.growth,.mood-graph svg,.mood-graph h3+b,.gauge .gl .growth{color:var(--green)}
+.gauge:not([data-p="0"]) .gf,.evolution-chart .bar i{background:var(--green)}
+.gauge .hero{display:inline-block}
+.week-rate{font-size:36px;font-weight:800;letter-spacing:-.04em}
+.delta{font-size:13px;border-radius:20px;background:var(--s1);padding:5px 10px;font-variant-numeric:tabular-nums}
+.evolution-chart>svg{display:block;width:100%;margin:12px 0}
+.evolution-chart .row.sp{margin:12px 0 6px}
+.evolution-chart .row:first-child,.evolution-chart h3{margin:0}
+.evolution-chart .bar{margin:5px 0;height:5px}
+.settings header{gap:7px;margin:6px 0 18px}
+.settings h1{font-size:clamp(16px,4.7vw,21px);margin:0;letter-spacing:-.035em;overflow-wrap:anywhere}
+.settings header:not(:has(.link)) h1{font-size:27px}
+.settings .rw{font-size:15px;gap:10px}
+.settings .rw .v,.settings .rw small{font-size:13px;max-width:49%;overflow-wrap:anywhere;text-align:right}
+.settings .rw svg{color:var(--accent);width:20px}
+.settings .grp{margin:0 0 14px}
+.settings .l{overflow-wrap:anywhere}
+.settings .sh2{margin:20px 4px 8px}
+.settings .build-info{display:block;border:0;background:none;color:var(--mu);margin:auto;padding:14px;font-size:13px}
+.looks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.look{padding:5px 5px 10px;background:var(--cd);color:var(--tx);border:1.5px solid transparent;text-align:left;border-radius:20px;font-size:13px;transition:border-color .18s}
+.look[aria-pressed=true]{border-color:var(--accent)}
+.look span{display:block;padding:14px;background:var(--lb);color:var(--lc);border-radius:15px;margin-bottom:9px}
+.look svg{width:44px;height:26px;margin:2px 0 12px}
+.look i{display:block;width:85%;height:4px;border-radius:5px;background:var(--lc)}
+.look i+i{margin-top:7px;opacity:.32;width:54%}
+.look b{margin-left:7px}.look[aria-pressed=true] b:after{content:' ✓';color:var(--accent)}
+.opt3{display:flex;padding:4px;gap:4px;background:var(--cd);border-radius:16px;margin-bottom:14px}
+.opt3 button{flex:1;background:none;color:var(--mu);border:none;min-height:40px;border-radius:13px;font-size:13px}
+.opt3 button[aria-pressed=true]{color:var(--tx);background:var(--s1)}
+#md .sh{overflow-wrap:anywhere}
+#md small{overflow-wrap:anywhere}
+#md .row{flex-wrap:wrap}
+#md .row input{flex:1;min-width:100px}
+#md input[type=checkbox]{width:24px;height:24px;accent-color:var(--green);margin:0}
+#md form .b,.sh .b+.b{margin:4px 3px 4px 0}
+#upgrade{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;z-index:42;font-size:13px}
+#lock3{position:fixed;inset:0;background:var(--bg);z-index:9999;display:grid;place-items:center;content:''}
+#lock3 form{width:min(80%,320px);text-align:center}
+#lock3 input{text-align:center;letter-spacing:.5em}
+.still *,.still *::before,.still *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+@media(min-width:640px){.nav{padding-inline:calc((100vw - 520px)/2)}}
+@media(max-width:365px){.settings .rw{font-size:14px;padding:0 11px}.settings .rw .v{font-size:11px}.settings .link{font-size:13px}.settings header .b{font-size:12px;padding:8px}.settings .row h1{font-size:15px}}
+
+
+
