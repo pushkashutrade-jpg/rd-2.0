@@ -19,7 +19,7 @@ function weeklyGraph(){
   const stamp=d=>pd(d).getDate()+' '+MG[pd(d).getMonth()].slice(0,3);
   return `<section class="c evolution-chart"><div class="row sp"><h3>${start===mon(today)?'Эта неделя':'Неделя'}</h3><small>${stamp(start)} — ${stamp(end)}</small></div>
   <div class="row"><strong class="week-rate ${now.rate?'growth':''}">${now.rate==null?'—':now.rate+'%'}</strong>
-  ${delta!==null?`<span class="delta ${delta>0?'growth':''}">${delta>0?'↗ +':delta<0?'↘ ':''}${delta} п.п.</span>`:''}</div>
+  ${delta!==null?`<span class="delta ${delta>0?'growth':''}">${delta>0?'+':''}${delta} п.п.</span>`:''}</div>
   <small>${now.total?`Выполнено ${now.done} из ${now.total} · Идеальных дней ${now.perfect}`:n?'Пока нет задач для сравнения':'Неделя ещё не началась'}</small>
   ${change!==null&&now.total?`<div class="row sp"><small>Задач к прошлой неделе</small><b class="${change>0?'growth':''}">${change>0?'+':''}${change}%</b></div>`:''}
   <svg viewBox="0 0 300 122" role="img" aria-label="Выполнение задач по дням недели">
@@ -36,6 +36,6 @@ function weeklyGraph(){
 }
 function celebrateDay(){
   if(NB.rm)return;
-  document.querySelector('.path22 .ring22')?.animate([{transform:'scale(1)'},{transform:'scale(1.09)'},{transform:'scale(1)'}],{duration:420});
+  document.querySelector('.gauge .spectrum')?.animate([{filter:'brightness(1)'},{filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:480});
   document.querySelector('.gauge .hero')?.animate([{transform:'scale(1)'},{transform:'scale(1.09)',color:'var(--green)'},{transform:'scale(1)'}],{duration:480});
 }

@@ -6,7 +6,7 @@ const RDBackup = (() => {
     all:['Все разделы',null],
     tasks:['Задачи и план',['daily','wdaily','plan','wplan','pastCycles','once','done','goals','g','mig13']],
     body:['Тело и дневник',['body','programs','programArchive','diaryIds','logs','mGoal']],
-    money:['Финансы',['tx','cards','budget','goal','defCur','pc']],
+    money:['Финансы',['tx','cards','budget','goal','defCur','pc','rates','ratesAt','ratesDate','autoRates','fxChecked']],
     streaks:['Стрики',['st','mainSt','rb','ex','fz']],
     profile:['Фото и оформление',['displayName','avatar','buddyAvatar','buddyName','theme','season','navSet','look','mark','accent','lang','still','mascot','buddy','own']]
   };

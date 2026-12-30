@@ -1,0 +1,121 @@
+.sh.social-sheet {
+  padding:0;
+  max-height:calc(100% - env(safe-area-inset-top,0px) - 8px);
+  height:min(90%,780px);
+  overflow:hidden;
+  background:var(--bg);
+  border:1px solid var(--ln);
+  border-bottom:0;
+  box-shadow:0 -16px 70px #0003;
+}
+#social {height:100%;display:flex;flex-direction:column;min-height:0;padding:8px 0 max(12px,env(safe-area-inset-bottom,0px))}
+.kb #social {padding-bottom:6px}
+#social button:disabled {opacity:.55}
+#social button:focus-visible {outline:2px solid var(--accent)}
+#social .social-head {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;text-align:center;padding:0 10px 6px}
+.social-head strong {font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#social .social-head button.plain {height:44px;width:44px;display:grid;place-items:center}
+#social small {font-size:13px;font-weight:500;line-height:1.45;color:var(--mu)}
+#social .social-error:not(:empty) {padding:8px 16px;font-size:14px;color:var(--rd)}
+#social .social-form,#social .social-body {padding:8px 16px 20px;display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.social-form>*,.social-body>* {flex-shrink:0}
+#md #social .b {min-height:44px;cursor:pointer;margin:0}
+#social .link {background:transparent;color:inherit}
+#social label {display:block;margin:0;font-size:14px;font-weight:600}
+#social input,#social textarea {background:var(--cd);border:1px solid var(--ln);border-radius:16px;display:block;width:100%;padding:13px 14px;min-height:44px;margin:6px 0 0;resize:none;line-height:1.4;overflow:auto}
+#social .social-tabs {display:flex;gap:2px;border-radius:26px;background:var(--cd);padding:4px}
+#social .social-tabs button {flex:1;background:none;color:var(--mu);border:none;min-height:40px;border-radius:22px;font-size:14px;font-weight:650;transition:background .18s,color .18s}
+#social .social-tabs button[aria-pressed=true] {background:var(--inv);color:var(--invt)}
+#social .social-card {background:var(--cd);border-radius:22px;padding:3px 14px}
+#social .social-card>small {display:block;padding:0 0 12px}
+#social h4 {font-size:15px;margin:6px 4px -6px}
+#social p {font-size:15px;margin:4px 0 12px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+#social .social-note {font-size:14px;color:var(--mu);font-weight:500;text-align:center;padding:6px 12px}
+#social .social-person {display:flex;align-items:center;border:0;background:transparent;gap:10px;text-align:left;width:100%;padding:13px 0}
+#social .social-person+.social-person {border-top:1px solid var(--ln)}
+.social-person>span:nth-child(2) {flex:1;min-width:0;overflow-wrap:anywhere}
+.social-person small,.social-person b {display:block}
+.social-person b {font-weight:700;font-size:16px;margin-bottom:3px}
+#social .social-avatar {display:grid;place-items:center;position:relative;width:44px;height:44px;flex-shrink:0;border-radius:50%;background:var(--s1);font-size:20px;font-weight:700}
+#social .social-avatar.active:after {content:"";position:absolute;bottom:0;right:0;background:var(--green);border:2px solid var(--cd);width:10px;height:10px;border-radius:50%}
+#social .social-level {font-size:12px;padding:5px 8px;border-radius:11px;color:var(--green);background:var(--s1)}
+#social .social-avatar.room {background:var(--inv);color:var(--invt)}
+
+.community-shortcut {position:relative}
+.community-shortcut.has-news:after {content:"";position:absolute;right:5px;top:6px;border:2px solid var(--bg);background:var(--green);width:9px;height:9px;border-radius:50%}
+#social .social-avatar {
+  background:linear-gradient(145deg,#5b636f,#232931);color:#fff;
+  box-shadow:inset 0 1px 1px #ffffff38,inset 0 0 0 1px #ffffff08;
+}
+#social .social-avatar.tone-1 {background:linear-gradient(145deg,#52776a,#17372d)}
+#social .social-avatar.tone-2 {background:linear-gradient(145deg,#66697b,#323443)}
+#social .social-avatar.room {background:linear-gradient(135deg,#fff,#bec5c8);color:#151718}
+#social .room svg {width:64%;height:auto}
+#social .dialog-row {padding:15px 0;gap:12px}
+#social .dialog-row .social-avatar {width:48px;height:48px}
+#social .dialog-row b,#social .dialog-row small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#social .dialog-row small {font-size:14px}
+.dialog-meta {font-size:12px;color:var(--mu);display:flex;flex-direction:column;align-self:stretch;align-items:flex-end;justify-content:space-between;padding:4px 0}
+.dialog-meta i {display:block;width:9px;height:9px;border-radius:50%;background:var(--green)}
+#social[data-screen=chat] {position:relative;isolation:isolate;background:radial-gradient(ellipse at 95% 15%,#609d9114,transparent 60%),radial-gradient(ellipse at 5% 90%,#49577912,transparent 55%),var(--bg)}
+#social[data-screen=chat] .social-head {padding:3px 8px 11px;border-bottom:1px solid var(--ln)}
+#social .social-head .thread-person {min-width:0;height:46px;display:flex;align-items:center;text-align:left;background:none;border:0;gap:11px;width:100%;padding:0 3px}
+#social .thread-person>span:last-child {min-width:0}
+#social .thread-person .social-avatar {width:42px;height:42px;font-size:17px}
+#social .thread-person strong,#social .thread-person small {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#social .thread-person strong {font-size:17px;font-weight:740}
+#social .thread-person small {font-size:12px;margin-top:1px}
+#social .thread-person .active+span small {color:var(--green)}
+#rd-thread {overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;flex:1;min-height:0;padding:4px 14px 14px;scrollbar-width:thin}
+#rd-thread .social-date {display:flex;align-items:center;justify-content:center;margin:15px auto 18px;font-size:12px;color:var(--mu)}
+#rd-thread .social-date span {padding:5px 12px;border-radius:20px;background:var(--cd);font-weight:550}
+#rd-thread .message-line {display:flex;align-items:flex-end;gap:8px;margin:3px 0;position:relative}
+#rd-thread .message-line.first {margin-top:12px}
+#rd-thread .message-line.named {padding-left:38px}
+#rd-thread .message-line.mine {justify-content:flex-end;transform-origin:bottom right}
+#rd-thread .face {position:absolute;bottom:0;left:0;padding:0;border:0;border-radius:50%;background:none}
+#rd-thread .face .social-avatar {width:30px;height:30px;font-size:13px}
+#rd-thread .face .active:after {display:none}
+#rd-thread .social-message {
+  max-width:min(86%,390px);min-width:74px;padding:10px 13px 9px;border-radius:19px;
+  background:linear-gradient(140deg,#ffffff06,transparent),var(--s1);
+  box-shadow:inset 0 1px 0 #ffffff0b;
+  color:var(--tx);font:450 16px/1.36 -apple-system,system-ui,sans-serif;
+  overflow-wrap:anywhere;white-space:normal;cursor:pointer;transition:opacity .15s;
+}
+#rd-thread .social-message:active {opacity:.76}
+#rd-thread .message-line:not(.mine):not(.first) article {border-top-left-radius:7px}
+#rd-thread .message-line:not(.mine):not(.last) article {border-bottom-left-radius:7px}
+#rd-thread .message-line:not(.mine).last article {border-bottom-left-radius:5px}
+#rd-thread .mine .social-message {background:linear-gradient(145deg,#e1f8ed,#a9e3cb);color:#0d2820;box-shadow:inset 0 1px 0 #fff6}
+:root[data-theme=light] #rd-thread .mine .social-message {background:linear-gradient(145deg,#18715a,#0b5444);color:white}
+:root[data-theme=light] #rd-thread .message-line:not(.mine) article {background:white;box-shadow:0 1px 3px #1627240c}
+#rd-thread .mine:not(.first) article {border-top-right-radius:7px}
+#rd-thread .mine:not(.last) article {border-bottom-right-radius:7px}
+#rd-thread .mine.last article {border-bottom-right-radius:5px}
+#rd-thread .message-text {white-space:pre-wrap;word-break:break-word}
+#rd-thread footer {display:inline-flex;float:right;align-items:center;gap:3px;font-size:11px;line-height:16px;margin:6px 0 -2px 10px;opacity:.72;font-variant-numeric:tabular-nums}
+#rd-thread footer span {display:flex}
+#rd-thread .social-message:after {content:"";display:block;clear:both}
+#rd-thread footer button.b {font-size:12px;min-height:26px;padding:0 3px}
+#rd-thread .social-author {font-size:13px;display:block;margin-bottom:2px;color:var(--green);font-weight:670;text-align:left;overflow-wrap:anywhere}
+#social #rd-compose {position:relative;border-top:1px solid var(--ln);display:flex;align-items:flex-end;gap:8px;padding:10px 12px 0}
+#social #rd-compose textarea {padding:11px 16px;border-radius:24px;margin:0;min-height:46px;max-height:110px;background:var(--cd)}
+#social #rd-compose textarea:focus {outline:0;border-color:color-mix(in srgb,var(--green) 55%,var(--ln))}
+#social #rd-compose button[type=submit] {transition:background .16s, color .16s,transform .15s,box-shadow .16s;display:grid;place-items:center;padding:0;flex:0 0 46px;min-height:46px;height:46px;background:var(--green);color:var(--bg);box-shadow:0 3px 14px #4bd89b20,inset 0 1px 0 #ffffff35}
+#social #rd-compose button[type=submit]:disabled {opacity:1;background:var(--s1);color:var(--mu);box-shadow:none}
+#rd-compose .jump-latest:not([hidden]) {display:grid;place-items:center;position:absolute;bottom:calc(100% + 10px);right:14px;width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:var(--cd);color:var(--tx);box-shadow:0 3px 16px #0002}
+#rd-compose .jump-latest.has-news:after {content:"";position:absolute;right:0;top:0;width:10px;height:10px;border-radius:50%;background:var(--green);border:2px solid var(--cd)}
+.social-welcome {display:flex;align-items:center;gap:16px;background:radial-gradient(ellipse at 0 0,#63e4b424,transparent 85%),var(--cd);border-radius:24px;padding:22px 18px;margin:6px 0}
+#social .social-welcome b {font-weight:750;font-size:21px;letter-spacing:-.4px}
+#social .social-welcome small {display:block;margin-top:3px;max-width:230px}
+.rd-bubbles {display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#e1f8ed,#a9e3cb);width:54px;height:54px;flex-shrink:0;color:#16332b}
+#social #rd-login>small {text-align:center;align-self:center;max-width:320px}
+#social #rd-login .b:not(.gh) {margin-top:5px}
+#social .message-actions {position:absolute;inset:0;z-index:3;display:flex;align-items:flex-end;justify-content:center;background:#0006;backdrop-filter:blur(8px);padding:14px 14px max(16px,env(safe-area-inset-bottom))}
+#social .message-actions section {width:100%;display:grid;padding:16px;gap:8px;max-height:95%;overflow:auto}
+#social .message-actions p {overflow:auto;max-height:18dvh;user-select:text;-webkit-user-select:text;margin:6px 5px 12px}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.still) .social-body,:root:not(.still) .social-form,:root:not(.still) .message-actions section {animation:rd-social-in .17s var(--ease)}
+  @keyframes rd-social-in {from {transform:translateY(5px);opacity:.6} to {transform:none;opacity:1}}
+}

@@ -1,6 +1,6 @@
 'use strict';
 /* ========== JS ========== */
-const VER='2.2.0',RELEASE='Road to the Dream';
+const VER='2.2.2',RELEASE='Community';
 const $=s=>document.querySelector(s);
 const DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],DL=['П','В','С','Ч','П','С','В'];
 const DF=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
@@ -28,14 +28,13 @@ const SUN='<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h
 const EYE1='<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',EYE0=EYE1+'<path d="M4 4l16 16"/>';
 const CHEV='<path d="M6 9l6 6 6-6"/>';
 const ICO={snow:'<path d="M12 2v20M4.9 7l14.2 10M19.1 7L4.9 17"/>',goal:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>',bell:'<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',ref:'<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/>',rub:'<path d="M8 4h5a4 4 0 010 8H8M8 4v16M6 16h8"/>',up:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',dn:'<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>',tr:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',inf:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',spk:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',fl:'<path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>'};
-const SANTA='<svg viewBox="0 0 40 44" width="34" xmlns="http://www.w3.org/2000/svg"><path d="M7 19C8 5 21 1 29 8c2 2 3 6 4 11z" fill="#d62828"/><circle cx="31" cy="7" r="4.2" fill="#fff"/><rect x="4" y="16" width="32" height="8" rx="4" fill="#fff"/><ellipse cx="20" cy="29" rx="9.5" ry="7.5" fill="#f6c6a0"/><circle cx="16" cy="28" r="1.2" fill="#222"/><circle cx="24" cy="28" r="1.2" fill="#222"/><circle cx="20" cy="31" r="1.8" fill="#e58a7a"/><path d="M9 29c1 9 5 14 11 14s10-5 11-14c-3 3-6 4-11 4s-8-1-11-4z" fill="#fff"/><path d="M13 31.5c2-1.6 4-1.6 7 0 3-1.6 5-1.6 7 0-2 2-5 2-7 1-2 0-5-.5-7-1z" fill="#fff" stroke="#e4e4e4" stroke-width=".5"/></svg>';
-const BATMAN_SVG='<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path d="M15 90 Q 20 65 50 60 Q 80 65 85 90 Z" fill="#222"/><path d="M 25 40 L 20 10 L 40 30 Z" fill="#111"/><path d="M 75 40 L 80 10 L 60 30 Z" fill="#111"/><path d="M 20 45 Q 50 20 80 45 Q 90 60 50 75 Q 10 60 20 45 Z" fill="#111"/><path d="M 35 55 Q 50 80 65 55 Z" fill="#f6c6a0"/><path d="M 28 45 L 45 40 L 45 48 L 30 50 Z" fill="#fff"/><path d="M 72 45 L 55 40 L 55 48 L 70 50 Z" fill="#fff"/><path d="M 25 38 L 45 42" stroke="#111" stroke-width="3" stroke-linecap="round"/><path d="M 75 38 L 55 42" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg>';
+
 
 const AR=x=>Array.isArray(x)?x.filter(q=>q&&typeof q=='object'):[];
 const OB=x=>x&&typeof x=='object'&&!Array.isArray(x)?x:{};
-const TASKS=x=>AR(x).filter(t=>t.id!=null).map(t=>({id:t.id,t:String(t.t==null?'':t.t),...(t.w?{w:1}:{})}));
+const TASKS=x=>AR(x).filter(t=>t.id!=null).map(t=>({id:t.id,t:String(t.t==null?'':t.t),...(/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)?{time:t.time}:{}),...(t.w?{w:1}:{})}));
 const OLDW=/(силов|футбол|тренир|бег|кардио|йог|растяж|плаван|ходьб|прогул|спорт|зал|фитнес|вело)/i;
-const CHIDS=['batman','jesus','warrior','champion','titan','custom'],SEIDS=['std','ocean','forest','sunset','violet'],NVIDS=['classic','bold','soft','neon','fill','thin'],FZ_MAX=3,CUK=['RUB','USD','EUR','UZS'];
+const SEIDS=['std','ocean','forest','sunset','violet'],NVIDS=['classic','bold','soft','neon','fill','thin'],FZ_MAX=3,CUK=['RUB','USD','EUR','UZS'];
 /* цвета обводки профиля: d = с какой серии, e = эффекты */
 const mtl=(c,l,k)=>`conic-gradient(from 30deg,${k},${c},${l},${c},${k},${c},${l},${c},${k})`;
 const RT=[
@@ -81,12 +80,15 @@ function fixS(o){
   o.logs=OB(o.logs);o.programArchive=AR(o.programArchive).filter(p=>/^[a-z0-9]+$/i.test(p.id)&&Array.isArray(p.items));
   o.programs=AR(o.programs).filter(p=>/^[a-z0-9]+$/i.test(p.id)&&Array.isArray(p.items)&&p.items.every(e=>e&&Number.isInteger(e.sets)&&e.sets>0&&e.sets<=50));
   o.diaryIds=[...new Set([...(Array.isArray(o.diaryIds)?o.diaryIds.filter(id=>typeof id==="string"):[]),...o.programs.map(p=>p.id)])];
-  o.g=OB(o.g);o.g.b=+o.g.b>=1&&+o.g.b<=100?Math.round(+o.g.b):80;o.g.s=+o.g.s>=1?Math.round(+o.g.s):30;
+  o.g=OB(o.g);o.g.b=+o.g.b>=1&&+o.g.b<=100?Math.round(+o.g.b):80;o.g.day=Number.isInteger(o.g.day)&&o.g.day>=1&&o.g.day<=100?o.g.day:o.g.b;o.g.s=+o.g.s>=1?Math.round(+o.g.s):30;
   o.daily=TASKS(o.daily);
   o.once=OB(o.once);Object.keys(o.once).forEach(k=>{o.once[k]=TASKS(o.once[k])});
   o.goals=AR(o.goals).filter(x=>x.id!=null);
   o.goals.forEach(x=>{x.t=String(x.t==null?'':x.t);x.until=typeof x.until=='string'?x.until:'';x.done=!!(x.done||x.p>=100);delete x.p});
   o.ex=OB(o.ex);o.rates=OB(o.rates);
+  for(const k of ['USD','EUR','UZS']){
+    if(Number.isFinite(+o.rates[k])&&+o.rates[k]>0)o.rates[k]=+o.rates[k];else delete o.rates[k];
+  }
   o.theme=['system','light','dark'].includes(o.theme)?o.theme:'dark';
   o.wplan=Array.from({length:7},(_,i)=>TASKS(AR((Array.isArray(o.wplan)?o.wplan:[])[i])).map(t=>({...t,w:1})));
   o.wdaily=TASKS(o.wdaily).map(t=>({...t,w:1}));
@@ -99,17 +101,14 @@ function fixS(o){
   o.pts=numMap(o.pts);o.own=OB(o.own);Object.keys(o.own).forEach(k=>{o.own[k]=!!o.own[k]});
   o.fz=Math.min(FZ_MAX,Math.max(0,Math.round(+o.fz)||0));
   o.st.forEach(x=>{x.fr=OB(x.fr);Object.keys(x.fr).forEach(k=>{if(!x.fr[k])delete x.fr[k]})});
-  if(o.buddyAvatar)o.own['ch:custom']=true;
-  o.buddy=CHIDS.includes(o.buddy)&&(o.buddy=='batman'||o.own['ch:'+o.buddy])&&(o.buddy!='custom'||o.buddyAvatar)?o.buddy:'batman';
+
   {const SEM={winter:'ocean',space:'violet',retro:'sunset'};if(SEM[o.season])o.season=SEM[o.season]}
   if(o.own['th:pack'])SEIDS.forEach(k=>{if(k!='std')o.own['th:'+k]=true});
   o.season=SEIDS.includes(o.season)&&(o.season=='std'||o.own['th:'+o.season])?o.season:'std';
   o.navSet=NVIDS.includes(o.navSet)&&(o.navSet=='classic'||o.own['nav:pack'])?o.navSet:'classic';
-  o.mascot=o.mascot=='santa'||(CHIDS.includes(o.mascot)&&(o.mascot=='batman'||o.own['ch:'+o.mascot])&&(o.mascot!='custom'||o.buddyAvatar))?o.mascot:'santa';
+
   o.promo=OB(o.promo);o.bn=OB(o.bn);o.bk=OB(o.bk);o.seenVer=typeof o.seenVer=='string'?o.seenVer:'';
-  o.buddyOff=!!o.buddyOff;o.hidePts=!!o.hidePts;
-  o.buddyName=String(o.buddyName||'Помощник');
-  o.buddyAvatar=typeof o.buddyAvatar=='string'?o.buddyAvatar:null;
+
   o.hideRg=!!o.hideRg;o.mGoal=Math.max(0,Math.round(+o.mGoal)||0);o.defCur=CUK.includes(o.defCur)?o.defCur:'RUB';o.pc=OB(o.pc);Object.keys(o.pc).forEach(k=>{if(!CUK.includes(o.pc[k]))delete o.pc[k]});
   o.mainSt=typeof o.mainSt=='string'?o.mainSt:'';o.shAt=typeof o.shAt=='string'?o.shAt:'';
   o.rb=o.rb&&+o.rb.d>=0?{d:Math.round(+o.rb.d),i:tierIdx(+o.rb.d),n:String(o.rb.n||'')}:null;
@@ -121,12 +120,7 @@ let FRESH=false;
 const isDay=x=>typeof x=='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x);
 let S=fixS({});
 const bodyState=d=>OB(S.body[d]);
-const coach=()=>{
-  const [done,total]=dayS(T()), left=Math.max(0,total-done), savings=bal('sav'), moneyLeft=Math.max(0,S.goal-savings);
-  if(total&&left)return {title:'Есть следующий шаг',text:`Сегодня осталось ${left} ${left==1?'задача':'задачи'}. Выбери одну и закрой её до переключения на другое.`,action:'Открыть план'};
-  if(moneyLeft>0)return {title:'Проверим курс',text:`До накопительной цели ${scfm(moneyLeft)}. Я могу помочь быстро занести расход или пополнение.`,action:'Разобрать деньги'};
-  return {title:'День под контролем',text:'План закрыт, цель накоплений достигнута. Самое время добавить следующий маленький шаг.',action:'Новая цель'};
-};
+
 
 let tab=0,sel=T(),per='m',dir=0,F=null,HL=60,ps=0,ck='d',DR={},PEND=null,AFTER=null,calOpen=false,lastTab=-1,LT=0;
 
@@ -146,7 +140,13 @@ const pfm=(k,n)=>cv(n,pcc(k));
 const fm=(n,c)=>{if(!c||c=='RUB')return rub(n);const v=NF.format(Math.round(n*100)/100);return c=='UZS'?v+' сум':CS[c]+v};
 const dfm=n=>cv(n,dcur());
 const scfm=n=>{const c=ccur('sav');return c=='RUB'?rub(n):fm(n/rate(c),c)};
-const bal=c=>+RDStore.transactions.reduce((s,t)=>s+(t.k=='in'?(t.al[c]||0):t.k=='out'?(t.c==c?-t.a:0):(t.to==c?t.a:0)-(t.c==c?t.a:0)),0).toFixed(6);
+// Use the same signed contribution for the account total and its daily chart.
+function cardDelta(t,id){
+  if(t.k==='in')return Number(t.al?.[id])||0;
+  if(t.k==='out')return t.c==id?-t.a:0;
+  return (t.to==id?t.a:0)-(t.c==id?t.a:0);
+}
+const bal=c=>+RDStore.transactions.reduce((sum,t)=>sum+cardDelta(t,c),0).toFixed(6);
 const cbal=id=>{const c=ccur(id);return c=='RUB'?bal(id):bal(id)/rate(c)};
 const cfm=id=>fm(cbal(id),ccur(id));
 const sumK=(k,f=()=>true)=>RDStore.transactions.filter(t=>t.k==k&&f(t.date)).reduce((s,t)=>s+t.a,0);
@@ -218,23 +218,15 @@ function squarePhoto(file,size,cb){
 
 function strip(labels=DL){
   const m=mon(sel),td=T();
-  return`<div class="strip"><button data-a="wk" data-n="-7" aria-label="Предыдущая неделя">‹</button>${labels.map((n,i)=>{const d=add(m,i),r=dayS(d);return`<div class="day ${d==sel?'on':''} ${d==td?'td':''}" data-a="sel" data-d="${d}"><i class="${r[1]&&r[0]==r[1]?'ok':''}">${pd(d).getDate()}</i><span>${n}</span></div>`}).join('')}<button data-a="wk" data-n="7" aria-label="Следующая неделя">›</button></div>`;
+  return`<div class="strip"><button data-a="wk" data-n="-7" aria-label="Предыдущая неделя">‹</button>${labels.map((n,i)=>{const d=add(m,i),r=dayS(d);return`<div role="button" tabindex="0" aria-label="${dateLabel(d)}" class="day ${d==sel?'on':''} ${d==td?'td':''}" data-a="sel" data-d="${d}"><i class="${r[1]&&r[0]==r[1]?'ok':''}">${pd(d).getDate()}</i><span>${n}</span></div>`}).join('')}<button data-a="wk" data-n="7" aria-label="Следующая неделя">›</button></div>`;
 }
-function tasks(d,edit){
-  const cycle=cycleFor(d);const editOnce=edit;edit=edit&&cycle===S;
-  const sets=[[cycle.plan[wd(d)],0],[cycle.wplan[wd(d)],3],[cycle.daily,1],[cycle.wdaily,4],[dayExtras(d),2]],dn=S.done[d]||[];
-  if(!sets.some(x=>x[0].length))return'<p class="mu">Нет задач на этот день</p>';
-  const lab=(t,c)=>c==1?'каждый день':c==2?(t.w?'тренировка · только этот день':'только этот день'):c==3?'тренировка':c==4?'тренировка · каждый день':'';
-  const taskRun=id=>{const today=T();let q=d<today?d:today,n=0;if(q===today&&!(S.done[q]||[]).includes(id))q=add(q,-1);while((S.done[q]||[]).includes(id)){n++;q=prevDay(q)}return n};
-  const row=(t,i,c)=>{const dd=dn.includes(t.id),l=lab(t,c),run=(c==1||c==4)&&d<=T()?taskRun(t.id):0;return`<div class="t ${dd?'dn':''}"><div class="ck ${dd?'on':''}" tabindex="0" aria-label="${esc(t.t)}" data-a="tg" data-i="${t.id}" role="checkbox" aria-checked="${dd}">${dd?'✓':''}</div><div class="tt" ${((edit&&c==0)||(editOnce&&c==2))?`data-a="${c==2?'te2':'te'}" data-i="${t.id}"`:''}>${esc(t.t)}${l?`<br><small>${l}</small>`:''}</div>${run?`<span class="row" style="gap:4px;white-space:nowrap" aria-label="Серия ${run} дней">${svg(FL,14)}<b>${run}</b></span>`:''}${edit&&c==0?`<button class="ib" data-a="mv" data-i="${i}" data-n="-1" aria-label="Выше">↑</button><button class="ib" data-a="mv" data-i="${i}" data-n="1" aria-label="Ниже">↓</button>`:''}</div>`};
-  return sets.map(([a,c])=>a.map((t,i)=>row(t,i,c)).join('')).join('');
-}
+
 const isWorkout=t=>!!(t&&t.w);
 function workouts(d){return dayItems(d).filter(isWorkout)}
 function workoutStats(d){const w=workouts(d),dn=S.done[d]||[];return[w.filter(t=>dn.includes(t.id)).length,w.length]}
 const missedW=d=>{if(S.mGoal||d>=T())return 0;const[a,b]=workoutStats(d);return b-a};
 function workoutRows(d){const w=workouts(d),dn=S.done[d]||[];if(!w.length)return'<p class="mu">На этот день тренировка не запланирована</p>';return w.map(t=>{const ok=dn.includes(t.id),miss=!ok&&d<T()&&!S.mGoal;return`<div class="t ${ok?'dn':''}"><div class="ck ${ok?'on':''}" tabindex="0" aria-label="${esc(t.t)}" data-a="tg" data-i="${t.id}" role="checkbox" aria-checked="${ok}">${ok?'✓':''}</div><div class="tt">${esc(t.t)}</div><small ${miss?'style="color:var(--rd)"':''}>${ok?'выполнено':miss?'пропуск':d<T()&&S.mGoal?'отдых':'запланировано'}</small></div>`}).join('')}
-function plan(){return`<h1>План</h1>${bodyCal(1)}<div class="c"><div class="row sp"><h3 style="margin:0">${DF[wd(sel)]}</h3><button class="b" data-a="ta">+ Задача</button></div><div style="margin-top:6px">${tasks(sel,true)}</div></div>`}
+
 function monthGrid(){
   const d=pd(sel),y=d.getFullYear(),m=d.getMonth(),n=dim(y,m),off=(new Date(y,m,1).getDay()+6)%7,td=T();
   let h=DL.map(x=>`<span class="mw">${x}</span>`).join('');
@@ -259,13 +251,19 @@ const dirty=()=>Object.keys(DR).some(k=>DR[k]!==arrTxt(k));
 const draft=k=>k in DR?DR[k]:arrTxt(k);
 const CK=['d','0','1','2','3','4','5','6'],CL=['Все дни',...DN];
 function garland(){return'<div class="garland">'+'<i></i>'.repeat(9)+'</div>'}
-function buddyPanel(){
-  return`<div class="grp"><div style="padding:16px 16px 6px;display:flex;gap:14px;align-items:center"><div class="b-av" style="width:64px;height:64px;padding:4px">${buddyAv()}</div><div style="min-width:0"><b style="font-size:18px">${esc(S.buddyName)}</b><br><small>${CHN[S.buddy]}</small></div></div><div style="padding:6px 16px 12px"><label style="margin-bottom:6px">Имя помощника</label><input id="buddyName" type="text" maxlength="24" value="${esc(S.buddyName)}" placeholder="Помощник"><button class="b" data-a="saveBuddyName" style="width:100%;margin-top:10px;padding:8px">Сохранить имя</button></div></div>
-<div class="grp">${RW(ICO.bell,'Уведомления помощника',swt(!S.buddyOff),'bdy')}</div>`;
-}
+
 function cyclePanel(){
-  const wk=k=>k=='d'?'wd':'w'+k,day=ck=='d'?'всех днях':'выбранном дне';
-  return`<div class="chips">${CK.map((k,i)=>{const n=(getArr(k)||[]).length+(getArr(wk(k))||[]).length;return`<div class="${ck==k?'on':''}" data-a="pc" data-k="${k}">${CL[i]}${n?' '+n:''}</div>`}).join('')}</div>
+  const wk=k=>k==='d'?'wd':'w'+k;
+  const count=k=>[k,wk(k)].reduce((n,key)=>n+draft(key).split('\n').filter(line=>line.trim()).length,0);
+  const dayButton=(k,i)=>`<button type="button" class="cycle-day" data-a="pc" data-k="${k}" aria-pressed="${ck===k}" aria-label="${i?DF[i-1]:'Все дни'}"><span>${CL[i]}</span><span class="cycle-count">${count(k)||'–'}</span></button>`;
+  return `<section class="cycle-picker" aria-label="Дни цикла">
+    <div class="cycle-top">${dayButton('d',0)}<div class="cycle-pager">
+      <button type="button" data-a="cycleStep" data-n="-1" aria-label="Предыдущий день">${svg('<path d="M15 5l-7 7 7 7"/>',19)}</button>
+      <b aria-live="polite">${ck==='d'?'Каждый день':DF[+ck]}</b>
+      <button type="button" data-a="cycleStep" data-n="1" aria-label="Следующий день">${svg('<path d="M9 5l7 7-7 7"/>',19)}</button>
+    </div></div>
+    <div class="cycle-days">${CK.slice(1).map((k,i)=>dayButton(k,i+1)).join('')}</div>
+  </section>
 <div class="c"><div class="row sp"><h3 style="margin:0">Задачи</h3><small>${ck=='d'?'все дни':DF[+ck]}</small></div><textarea data-w="${ck}" rows="5" >${esc(draft(ck))}</textarea></div>
 <div class="c"><div class="row sp"><h3 style="margin:0">Тренировки</h3>${svg(FL,22)}</div><textarea data-w="${wk(ck)}" rows="4" >${esc(draft(wk(ck)))}</textarea></div>
 <button class="b${dirty()?'':' gh'}" id="psv" data-a="psv" style="width:100%;margin-bottom:12px">Сохранить</button>`;
@@ -278,10 +276,9 @@ function profileDetails(){
   const g=S.g;
   let b='';
   if(ps==4)b=framePanel()+`<div class="tg2"><div class="tl" data-a="gs" data-k="b"><b>${g.b}%</b><small>Цель недели</small></div><div class="tl" data-a="gs" data-k="m"><b>${dfm(S.goal)}</b><small>Цель накоплений</small></div><div class="tl" data-a="gs" data-k="s"><b>${g.s} дн.</b><small>Цель серии</small></div><div class="tl" data-a="ps" data-p="3"><b>${S.goals.length}</b><small>Личные цели</small></div></div>`;
-  else if(ps==1)b=buddyPanel();else if(ps==2)b=cyclePanel();else b=goalsPanel();
-  return`<div class="prof-head"><button class="ib" data-a="ava" aria-label="Фото профиля">${portrait(84)}</button><div class="prof-name"><h1>Профиль</h1></div><button class="b gh sm" data-a="go" data-n="0">Готово</button></div>
-<div class="buddy-card" data-a="ps" data-p="1"><div class="b-av">${buddyAv()}</div><div class="b-info"><b>${esc(S.buddyName)}</b><small>Ваш персональный помощник</small></div><div class="b-chev">›</div></div>
-<div class="seg">${['Цели','Помощник','Цикл','Год'].map((x,j)=>{const i=j||4;return `<div class="${ps==i?'on':''}" data-a="ps" data-p="${i}">${x}</div>`}).join('')}</div>${b}`;
+  else if(ps==2)b=cyclePanel();else b=goalsPanel();
+  return `<header class="row sp"><h1>Профиль</h1><button class="b gh sm" data-a="ps" data-p="0">Назад</button></header>
+<div class="seg">${[[4,'Обводки'],[2,'Цикл'],[3,'Цели']].map(([i,x])=>`<div class="${ps==i?'on':''}" data-a="ps" data-p="${i}">${x}</div>`).join('')}</div>${b}`;
 }
 
 const swt=x=>`<i class="sw ${x?'on':''}"></i>`,chv=v=>`<span class="v">${v}</span><span class="v">›</span>`;
@@ -300,7 +297,7 @@ function syncContent(parent,source){
       current.replaceWith(next);
       continue;
     }
-    const track=current.matches('.seg,.chips,.strip,.thp');
+    const track=current.matches('.seg,.strip,.thp');
     for(const attr of [...current.attributes]){
       if(attr.name==='style'&&track||attr.name==='open'&&current.matches('details'))continue;
       if(!next.hasAttribute(attr.name))current.removeAttribute(attr.name);
@@ -338,6 +335,7 @@ function render(write=true){
   renderNav();
   positionSelectors();
   if(tab===5)refreshHealth();
+  if(tab===3||(tab===5&&settingPage==='other'))FX.refresh();
   if(write||priorRecord!==S.rb)save();
 }
 function softRender(){if(Date.now()-LT<700){clearTimeout(softRender.h);softRender.h=setTimeout(softRender,750);return}if(tab!=6&&!modalOpen())render()}
@@ -345,7 +343,7 @@ function softRender(){if(Date.now()-LT<700){clearTimeout(softRender.h);softRende
 const A={};
 A.go=d=>{
   if(tab==6&&+d.n!=6&&dirty()){AFTER=+d.n;modal(`<h3>сохранить изменения?</h3><small>В цикле есть несохранённые изменения.</small><div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="b" data-a="psv2">Сохранить</button><button class="b gh" data-a="psd">Не сохранять</button><button class="b gh" data-a="close">Остаться</button></div>`);return}
-  if(+d.n===6)ps=0;else if(+d.n===tab&&!modalOpen())return;
+  if(+d.n===6&&tab===6&&dirty())return;if(+d.n===6)ps=0;else if(+d.n===tab&&!modalOpen())return;
   if(+d.n===2)trainingTab='overview';tab=+d.n;close();render(false);$('#v').scrollTop=0;
 };
 A.sel=d=>{dir=0;sel=d.d;render(false)};
@@ -362,20 +360,18 @@ A.tt=()=>{S.hideT=!S.hideT;render()};
 A.ct=()=>{calOpen=!calOpen;render(false)};
 A.msel=d=>{sel=d.d;calOpen=false;render(false)};
 A.mn=d=>{const x=pd(sel),m=x.getMonth()+ +d.n,n=dim(x.getFullYear(),m);sel=ymd(new Date(x.getFullYear(),m,Math.min(x.getDate(),n)));render(false)};
-A.ta=()=>form('Новая задача на день',[{k:'t',l:'Название'},{k:'d',t:'date',l:'Только на дату',v:sel}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';if(tab===0)S.hideT=false;(S.once[v.d]=S.once[v.d]||[]).push({id:uid(),t:v.t.trim()})});
+A.ta=()=>form('Новая задача на день',[{k:'t',l:'Название'},{k:'d',t:'date',l:'Только на дату',v:sel},{k:'time',t:'time',l:'Время (по желанию)'}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';sel=v.d;planMode='day';if(tab===0)S.hideT=false;(S.once[v.d]=S.once[v.d]||[]).push({id:uid(),t:v.t.trim(),time:v.time})});
 A.bodyDetail=()=>form('Тренировка',[{k:'t',l:'Что сделаете',v:'Прогулка 30 минут'}],v=>{if(!v.t.trim())return'Введите активность';const a=S.once[sel]=S.once[sel]||[];a.unshift({id:uid(),t:v.t.trim(),w:1});const b=bodyState(sel);b.session=true;S.body[sel]=b;toast('Тренировка добавлена в план')});
-A.coachPlan=()=>{tab=1;sel=T();render();toast('Помощник открыл план на сегодня')};
-A.coachBody=()=>{sel=T();const a=S.once[sel]=S.once[sel]||[];if(!a.some(x=>x.t=='15 минут движения'))a.unshift({id:uid(),t:'15 минут движения',w:1});const b=bodyState(sel);b.session=true;S.body[sel]=b;tab=2;render();toast('Добавил 15 минут движения')};
-A.coachReview=()=>{const [d,t]=dayS(T()),c=coach();modal(`<h3>${esc(S.buddyName)} · обзор</h3><div class="c" style="padding:14px;margin-top:12px"><b>${esc(c.title)}</b><br><small>${esc(c.text)}</small></div><div class="g2"><div class="c"><div class="big">${d}/${t}</div><small>задач сегодня</small></div><div class="c"><div class="big">${wkPct(T())}%</div><small>неделя</small></div></div><div class="row"><button class="b" style="flex:1" data-a="coachPlan">К плану</button><button class="b gh" data-a="close">Закрыть</button></div>`) };
-A.te=d=>{const w=wd(sel),t=S.plan[w].find(x=>x.id==d.i);if(!t)return;form('Задача цикла',[{k:'t',l:'Название',v:t.t},{k:'w',l:'Перенести на день',v:w,o:DF.map((x,i)=>[i,x])}],v=>{if(!v.t.trim())return'Введите название';freezeCycle();t.t=v.t.trim();if(+v.w!=w){S.plan[w]=S.plan[w].filter(x=>x!=t);S.plan[+v.w].push(t)}},1);F.del=()=>{freezeCycle();S.plan[w]=S.plan[w].filter(x=>x!=t)}};
-A.te2=d=>{const arr=S.once[sel]||[],t=arr.find(x=>x.id==d.i);if(!t)return;form('Задача дня',[{k:'t',l:'Название',v:t.t},{k:'d',t:'date',l:'Дата',v:sel}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';t.t=v.t.trim();if(v.d!=sel){if(S.done[sel]?.includes(t.id)){if(v.d>T())return 'Сначала сними отметку выполнения';S.done[sel]=S.done[sel].filter(id=>id!==t.id);const ids=S.done[v.d]??=[];if(!ids.includes(t.id))ids.push(t.id)}S.once[sel]=arr.filter(x=>x!=t);(S.once[v.d]=S.once[v.d]||[]).push(t)}},1);F.del=()=>{S.once[sel]=(S.once[sel]||[]).filter(x=>x!=t)}};
+
+A.te=d=>{const w=wd(sel),t=S.plan[w].find(x=>x.id==d.i);if(!t)return;form('Задача цикла',[{k:'t',l:'Название',v:t.t},{k:'time',t:'time',l:'Время',v:t.time},{k:'w',l:'Перенести на день',v:w,o:DF.map((x,i)=>[i,x])}],v=>{if(!v.t.trim())return'Введите название';freezeCycle();t.t=v.t.trim();t.time=v.time;if(+v.w!=w){S.plan[w]=S.plan[w].filter(x=>x!=t);S.plan[+v.w].push(t)}},1);F.del=()=>{freezeCycle();S.plan[w]=S.plan[w].filter(x=>x!=t)}};
+A.te2=d=>{const arr=S.once[sel]||[],t=arr.find(x=>x.id==d.i);if(!t)return;form('Задача дня',[{k:'t',l:'Название',v:t.t},{k:'d',t:'date',l:'Дата',v:sel},{k:'time',t:'time',l:'Время',v:t.time}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';if(v.d!=sel){if(S.done[sel]?.includes(t.id)){if(v.d>T())return 'Сначала сними отметку выполнения';S.done[sel]=S.done[sel].filter(id=>id!==t.id);const ids=S.done[v.d]??=[];if(!ids.includes(t.id))ids.push(t.id)}S.once[sel]=arr.filter(x=>x!=t);(S.once[v.d]=S.once[v.d]||[]).push(t)}t.t=v.t.trim();t.time=v.time},1);F.del=()=>{S.once[sel]=(S.once[sel]||[]).filter(x=>x!=t)}};
 A.mv=d=>{const a=S.plan[wd(sel)],i=+d.i,j=i+ +d.n;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()};
 A.per=d=>{per=d.p;HL=60;render(false)};
 A.hmore=()=>{HL+=60;render(false)};
 A.hm=()=>{S.hideMoney=!S.hideMoney;render()};
 A.bud=()=>{const u=pcc('hero');form('Лимит расходов',[{k:'v',t:'number',l:'Лимит на месяц',v:S.budget?+(S.budget/rate(u)).toFixed(2):''},{k:'u',l:'Валюта',o:CUR,v:u}],v=>{const n=num(v.v);if(!(n>0))return'Введите сумму больше нуля';if(!cuOK(v.u))return NORATE;S.budget=toR(n,v.u)})};
 A.qsp=()=>{const o=S.cards.filter(c=>bal(c.id)>0).map(c=>[c.id,c.n+' · '+cfm(c.id)]);if(!o.length)return toast('Нет карты с доступным остатком');form('Быстрый расход',[{k:'date',t:'date',l:'Дата операции',v:sel},{k:'c',l:'Счёт',o,v:o[0][0]},{k:'a',t:'number',l:'Сумма'},{k:'u',l:'Валюта',o:CUR,v:dcur()},{k:'n',l:'Категория',o:[['Продукты','Продукты'],['Транспорт','Транспорт'],['Кафе','Кафе'],['Подписки','Подписки'],['Другое','Другое']],v:'Другое'}],v=>{if(!isDay(v.date))return 'Укажи дату';const a0=num(v.a);if(!(a0>0))return'Введите сумму';if(!cuOK(v.u))return NORATE;const a=toR(a0,v.u);if(a>bal(v.c)+1e-6)return'Недостаточно средств';S.tx.push({id:uid(),k:'out',a,ca:a0,cc:v.u,c:v.c,date:v.date,n:v.n});setTimeout(chkBudget,400)})};
-A.inc=()=>form('Пополнение',[{k:'date',t:'date',l:'Дата операции',v:sel},{k:'a',t:'number',l:'Сумма'},{k:'u',l:'Валюта',o:CUR,v:dcur()},{k:'n',l:'Описание',v:'Поступление'}],v=>{if(!isDay(v.date))return 'Укажи дату';const a0=num(v.a);if(!(a0>0))return'Введите сумму больше нуля';if(!cuOK(v.u))return NORATE;const a=Math.round(toR(a0,v.u)*100)/100;if(!a)return 'Сумма меньше копейки';const was=bal('sav')<S.goal;S.tx.push({id:uid(),k:'in',a,ca:a0,cc:v.u,date:v.date,n:v.n,al:alloc(a,S.cards)});if(was&&bal('sav')>=S.goal)setTimeout(()=>{toast('Цель накоплений достигнута');say('goal','Цель накоплений достигнута','Накопления выше цели. Пора поставить новую.','happy',{ev:1});const m=$('#v');m.classList.remove('pulse');void m.offsetWidth;m.classList.add('pulse')},300)});
+A.inc=()=>form('Пополнение',[{k:'date',t:'date',l:'Дата операции',v:sel},{k:'a',t:'number',l:'Сумма'},{k:'u',l:'Валюта',o:CUR,v:dcur()},{k:'n',l:'Описание',v:'Поступление'}],v=>{if(!isDay(v.date))return 'Укажи дату';const a0=num(v.a);if(!(a0>0))return'Введите сумму больше нуля';if(!cuOK(v.u))return NORATE;const a=Math.round(toR(a0,v.u)*100)/100;if(!a)return 'Сумма меньше копейки';const was=bal('sav')<S.goal;S.tx.push({id:uid(),k:'in',a,ca:a0,cc:v.u,date:v.date,n:v.n,al:alloc(a,S.cards)});if(was&&bal('sav')>=S.goal)setTimeout(()=>{toast('Цель накоплений достигнута');const m=$('#v');m.classList.remove('pulse');void m.offsetWidth;m.classList.add('pulse')},300)});
 A.trf=()=>{if(S.cards.length<2)return toast('Для перевода нужно минимум две карты');const o=S.cards.map(c=>[c.id,c.n+' · '+cfm(c.id)]);form('Перевод между картами',[{k:'date',t:'date',l:'Дата операции',v:sel},{k:'f',l:'Откуда',o,v:o[0][0]},{k:'t',l:'Куда',o,v:o[1][0]},{k:'a',t:'number',l:'Сумма'},{k:'u',l:'Валюта',o:CUR,v:dcur()}],v=>{if(!isDay(v.date))return 'Укажи дату';const a0=num(v.a);if(v.f==v.t)return'Выберите разные карты';if(!(a0>0))return'Введите сумму';if(!cuOK(v.u))return NORATE;const a=toR(a0,v.u);if(a>bal(v.f)+1e-6)return'Недостаточно средств на карте';S.tx.push({id:uid(),k:'tr',a,c:v.f,to:v.t,date:v.date,n:'Перевод'})})};
 function openCard(id,limit=60){
   const c=S.cards.find(x=>x.id==id);if(!c)return;
@@ -399,13 +395,19 @@ A.sa=()=>form('Новый стрик',[{k:'n',l:'Название'},{k:'x',l:'О
 A.se=d=>{const s=S.st.find(x=>x.id==d.i);if(!s)return;form('Стрик',[{k:'n',l:'Название',v:s.n},{k:'x',l:'Описание',v:s.desc},{k:'s',t:'date',l:'Дата начала',v:s.s}],v=>{if(!v.n.trim())return'Введите название';if(v.s&&Object.keys({...s.ch,...s.fr}).some(k=>k<v.s))return 'Начало не может быть позже первой отметки';s.n=v.n.trim();s.desc=v.x;s.s=v.s||s.s},1);F.del=()=>{S.st=S.st.filter(x=>x!=s);if(S.mainSt==s.id)S.mainSt=''}};
 
 A.ex=(d,el,event)=>{event.preventDefault();S.ex[d.i]=!S.ex[d.i];render()};
-A.prof=()=>{tab=6;ps=0;render(false);$('#v').scrollTop=0};
+A.prof=()=>{if(tab===6&&dirty())return;tab=6;ps=0;render(false);$('#v').scrollTop=0};
 A.set=()=>{settingPage='';tab=5;render(false);$('#v').scrollTop=0};
-A.ps=d=>{if(!ps)$('#v').scrollTop=0;document.querySelectorAll('textarea[data-w]').forEach(t=>{DR[t.dataset.w]=t.value});ps=+d.p;render(false)};
+A.ps=d=>{if(ps===2&&dirty()&&+d.p!==2){AFTER=6;modal('<h3>Сохранить цикл?</h3><div class="row"><button class="b" data-a="psv2">Сохранить</button><button class="b gh" data-a="psd">Не сохранять</button><button class="b gh" data-a="close">Назад</button></div>');return}$('#v').scrollTop=0;document.querySelectorAll('textarea[data-w]').forEach(t=>{DR[t.dataset.w]=t.value});ps=+d.p;render(false)};
 A.pc=d=>{
   document.querySelectorAll('textarea[data-w]').forEach(t=>{DR[t.dataset.w]=t.value});
+  if(!CK.includes(d.k)||ck===d.k)return;
   ck=d.k;
-  render();
+  render(false);
+};
+A.cycleStep=({n})=>{
+  const step=Math.sign(+n);
+  const next=ck==='d'?(step>0?0:6):(+ck+step+7)%7;
+  A.pc({k:String(next)});
 };
 A.cycleEdit=()=>{tab=6;ps=2;render(false);$('#v').scrollTop=0};
 const sync=(arr,txt)=>{
@@ -413,19 +415,19 @@ const sync=(arr,txt)=>{
   return txt.split('\n').map(t=>t.trim()).filter(Boolean).map(t=>{
     const same=old.find(o=>!used.has(o.id)&&o.t===t);
     if(same)used.add(same.id);
-    return {id:same?.id||uid(),t};
+    return {...same,id:same?.id||uid(),t};
   });
 };
 function doSave(after){
   document.querySelectorAll('textarea[data-w]').forEach(t=>{DR[t.dataset.w]=t.value});
   let removed=0;const plan=[];
   Object.keys(DR).forEach(k=>{const old=getArr(k)||[],nw=sync(old,DR[k]);removed+=old.filter(o=>!nw.some(q=>q.id==o.id)).length;plan.push([k,nw])});
-  const apply=()=>{if(plan.length)freezeCycle();plan.forEach(([k,nw])=>{if(k=='d')S.daily=nw;else if(k=='wd')S.wdaily=nw.map(t=>({...t,w:1}));else if(k[0]=='w')S.wplan[+k.slice(1)]=nw.map(t=>({...t,w:1}));else S.plan[+k]=nw});DR={};if(after!=null)tab=after;close();render();if(flush())toast('План сохранён')};
+  const apply=()=>{if(plan.length)freezeCycle();plan.forEach(([k,nw])=>{if(k=='d')S.daily=nw;else if(k=='wd')S.wdaily=nw.map(t=>({...t,w:1}));else if(k[0]=='w')S.wplan[+k.slice(1)]=nw.map(t=>({...t,w:1}));else S.plan[+k]=nw});DR={};if(after===6)ps=0;if(after!=null)tab=after;close();render();flush().then(ok=>{if(ok)toast('План сохранён')})};
   if(removed>0){PEND=apply;modal(`<h3>удалить задачи?</h3><small>Из цикла будет удалено задач: ${removed}. Прошлые дни сохранятся. Новые строки начнут свои серии.</small><div class="row" style="margin-top:12px"><button class="b red" data-a="psy">Удалить и сохранить</button><button class="b gh" data-a="close">Отмена</button></div>`)}else apply();
 }
 A.psv=()=>doSave(null);A.psv2=()=>doSave(AFTER);
 A.psy=()=>{const f=PEND;PEND=null;f&&f()};
-A.psd=()=>{DR={};close();tab=AFTER==null?0:AFTER;AFTER=null;render()};
+A.psd=()=>{DR={};close();if(AFTER===6)ps=0;tab=AFTER==null?0:AFTER;AFTER=null;render()};
 A.gs=d=>{
   if(d.k=='m')return A.gl();
   const b=d.k=='b';
@@ -438,7 +440,7 @@ function avModal(){modal(`<h3>аватарка</h3><div style="display:flex;just
 A.ava=avModal;
 A.avx=()=>{delete S.avatar;close();render()};
 
-A.saveBuddyName=()=>{const v=$('#buddyName').value.trim().slice(0,24);S.buddyName=v||'Помощник';toast('Имя сохранено');render()};
+
 
 
 function applyTheme(){
@@ -456,9 +458,8 @@ A.thm=({k})=>{
   render();
 };
 A.rmt=()=>{S.remOff=!S.remOff;render()};
-A.rt=d=>{const u=d.k=='UZS';form('Курс',[{k:'v',t:'number',l:u?'Сколько сум в 1 рубле':'Сколько рублей стоит 1 '+(d.k=='USD'?'доллар':'евро'),v:S.rates[d.k]?(u?Math.round(1/S.rates[d.k]*100)/100:S.rates[d.k]):''}],v=>{const n=num(v.v);if(!(n>0))return'Введите число больше нуля';S.rates[d.k]=u?1/n:n;S.ratesAt=Date.now();S.ratesDate=T()})};
 A.nop=()=>{};
-A.bdy=()=>{S.buddyOff=!S.buddyOff;render();if(!S.buddyOff)toast('Помощник включён')};
+
 
 function checkRemind(){
   if(!rdReady||rdLocked()||!Object.keys(S.done).length&&!S.tx.length&&!S.st.length&&!Object.keys(S.body).length&&!S.daily.length&&!S.programs.length)return;
@@ -467,41 +468,12 @@ function checkRemind(){
   const key=mon(T());if(S.rem==key)return;
   if(S.lastExp&&S.lastExp>=add(key,5))return;
   S.rem=key;save();
-  modal(`<div class="row" style="gap:12px;margin-bottom:10px"><div class="b-av" style="width:46px;height:46px;padding:4px">${buddyAv()}</div><h3 style="margin:0">${w==5?'Суббота: время для копии':'Копия за неделю не сохранена'}</h3></div><small>Сохраните данные файлом, чтобы ничего не потерять.</small><div class="row" style="margin-top:14px"><button class="b" style="flex:1" data-a="expNow">Сохранить файл</button><button class="b gh" style="flex:1" data-a="close">Позже</button></div>`);
+  modal(`<div class="row" style="gap:12px;margin-bottom:10px"><h3 style="margin:0">${w==5?'Суббота: время для копии':'Копия за неделю не сохранена'}</h3></div><small>Сохраните данные файлом, чтобы ничего не потерять.</small><div class="row" style="margin-top:14px"><button class="b" style="flex:1" data-a="expNow">Сохранить файл</button><button class="b gh" style="flex:1" data-a="close">Позже</button></div>`);
 }
-let buddyTimer=0,BACT=null;const BCAP=2;
-function bQuiet(){const a=document.activeElement;return modalOpen()||!!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||(tab==6&&ps==2&&dirty())}
-function paintBuddy(title,text,mood,act){
-  const el=$('#buddy'),c=mood=='sad'?'#ff6b6b':mood=='neutral'?'#ff9f0a':'var(--tx)';BACT=act||null;
-  el.innerHTML=`<div class="avatar" style="border:1px solid ${c};box-shadow:0 0 12px ${c}33">${buddyAv()}</div><div class="txt"><b>${esc(S.buddyName)}</b><span><strong style="color:var(--tx)">${esc(title)}</strong> ${esc(text)}</span>${act?`<button class="b sm" data-a="buddyAct" style="margin-top:8px">${esc(act.l)}</button>`:''}</div><div class="x">×</div>`;
-  el.classList.add('on');clearTimeout(buddyTimer);buddyTimer=setTimeout(()=>el.classList.remove('on'),act?10000:7000);
-}
-function say(key,title,text,mood,o){
-  o=o||{};if(S.buddyOff||bQuiet()||!$('#buddy'))return false;
-  const d=T(),kk=key+':'+d;if(S.bk[kk])return false;
-  if(S.bn.d!=d)S.bn={d,n:0};if(!o.ev&&S.bn.n>=BCAP)return false;
-  Object.keys(S.bk).forEach(k=>{if(!k.endsWith(':'+d))delete S.bk[k]});
-  S.bk[kk]=1;if(!o.ev)S.bn.n++;save();if(o.ev&&!o.act&&['first','half','all'].includes(key))toast(title);else paintBuddy(title,text,mood,o.act);return true;
-}
-A.buddyAct=()=>{const a=BACT;BACT=null;$('#buddy').classList.remove('on');if(a&&a.fn)a.fn()};
-A.closeBuddy=()=>{$('#buddy').classList.remove('on')};
-function chkBudget(){if(!S.budget)return;const m=T().slice(0,7),sp=sumK('out',d=>d.slice(0,7)==m);
-  if(sp>=S.budget)say('bud1','Лимит расходов превышен','Потрачено '+pfm('hero',sp)+' при лимите '+pfm('hero',S.budget)+'.','sad',{ev:1});
-  else if(sp>=S.budget*.9)say('bud9','Лимит почти исчерпан','Потрачено '+Math.round(sp/S.budget*100)+'% месячного лимита.','neutral',{ev:1})}
-function checkBuddy(){
-  if(!rdReady||rdLocked())return;
-  if(S.buddyOff||bQuiet())return;
-  const now=new Date(),h=now.getHours(),today=T(),[dn,tot]=dayS(today),w=workouts(today),dd=S.done[today]||[],left=goalMet()?[]:w.filter(t=>!dd.includes(t.id));
-  const goStreaks=()=>{tab=4;sel=today;render()},goBody=()=>{tab=2;sel=today;render()};
-  const c=[];
-  if(h<18){
-    if(tot)c.push(()=>say('open','План на сегодня','Задач: '+tot+(w.length?'. Тренировка: '+w.slice(0,2).map(t=>t.t).join(', '):'')+'.','neutral'));
-  }else{
-    if(left.length)c.push(()=>say('wk','Тренировка не отмечена','«'+left[0].t+'» из цикла ещё не отмечена. Успеешь сегодня?','sad',{act:{l:'Открыть',fn:goBody}}));
-    S.st.filter(s=>cur(s)>=3&&!has(s,today)).slice(0,1).forEach(s=>c.push(()=>say('sk','Серия под угрозой','«'+s.n+'»: '+cur(s)+' дн. Отметь сегодня, чтобы не потерять её.','sad',{act:{l:'К стрикам',fn:goStreaks}})));
-    if(tot){const p=dn/tot*100;c.push(()=>p<50?say('eve','Ещё не вечер!','Сделано '+Math.round(p)+'%. Время ещё есть.','sad'):p<100?say('eve','Хороший темп!','Выполнено '+Math.round(p)+'% задач. Так держать.','neutral'):say('eve','Идеальный день!','Все задачи выполнены. Отличная работа!','happy'))}
-  }
-  for(const f of c)if(f())return;
+function chkBudget(){
+  if(!S.budget||S.hideMoney||rdLocked())return;
+  const spent=sumK('out',d=>d.startsWith(T().slice(0,7)));
+  if(spent>=.9*S.budget)toast(spent>=S.budget?'Лимит расходов исчерпан':'Потрачено '+Math.round(spent/S.budget*100)+'% лимита');
 }
 
 /* ========== photo cropper ========== */
@@ -539,18 +511,8 @@ A.tg=d=>{
   if(sel>T())return toast('Будущие дни нельзя отметить');
   const a=S.done[sel]=S.done[sel]||[],i=a.indexOf(d.i);i<0?a.push(d.i):a.splice(i,1);
   render();
-  if(i<0&&sel==T()){const[dn,tot]=dayS(sel);if(tot>0){if(dn===tot)celebrateDay();if(dn===tot)say('all','Идеально!','Все задачи на сегодня выполнены. Так держать!','happy',{ev:1});else if(dn==1)say('first','Начало положено','Первая задача сделана.','neutral');else if(tot>=4&&dn*2===tot)say('half','Половина пути','Половина задач позади. Продолжай!','neutral')}}
+  if(i<0&&sel===T()){const [done,total]=dayS(sel);if(done===total&&total)celebrateDay()}
 };
 A.sk=d=>{const s=S.st.find(x=>x.id==d.i);if(!s)return;if(sel>T())return toast('Будущие дни нельзя отметить');if(sel<s.s)return toast('День раньше даты начала');if(s.fr&&s.fr[sel])return toast('День заморожен');
   s.ch[sel]?delete s.ch[sel]:s.ch[sel]=1;render();};
-
-/* ========== characters, shop ========== */
-const SVG_JESUS='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="jg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fff3b8"/><stop offset="1" stop-color="#f5c95a" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="28" r="30" fill="url(#jg)"/><circle cx="32" cy="27" r="22" fill="none" stroke="#f2c94c" stroke-width="1.6"/><path d="M5 64c1-11 11-17 27-17s26 6 27 17z" fill="#f3eee4"/><path d="M13 64c1-8 7-13 16-14l-2 14z" fill="#6f8fc4"/><path d="M16 29c0-12 7-18 16-18s16 6 16 18c0 9 2 15 1 19-3 2-6 2-9 0H24c-3 2-6 2-9 0-1-4 1-10 1-19z" fill="#6b4524"/><ellipse cx="32" cy="29" rx="10.5" ry="13" fill="#eab98d"/><path d="M21.500 30c1 10 5 17 10.500 17s9.500-7 10.500-17c-3 4-6.500 6-10.500 6s-7.500-2-10.500-6z" fill="#6b4524"/><path d="M27 35c2-1.500 3.500-1.500 5-.5 1.500-1 3-1 5 .5" stroke="#3d2410" stroke-width="1.200" fill="none"/><path d="M29.500 38h5" stroke="#8a4b3a" stroke-width="1.300" stroke-linecap="round"/><ellipse cx="27.500" cy="27.500" rx="1.300" ry="1.600" fill="#2b1a0e"/><ellipse cx="36.500" cy="27.500" rx="1.300" ry="1.600" fill="#2b1a0e"/><path d="M24.500 24.500q3-1.800 6 0M33.500 24.500q3-1.800 6 0" stroke="#4a2c14" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M32 28.500v4.500h-1.500" stroke="#c98f66" stroke-width="1.100" fill="none" stroke-linecap="round"/></svg>';
-const SVG_WARRIOR='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M3 64c1-12 12-17 29-17s28 5 29 17z" fill="#3a3f47"/><path d="M3 64c0-8 3-13 9-16l4 16zM61 64c0-8-3-13-9-16l-4 16z" fill="#c68d5f"/><rect x="26" y="40" width="12" height="11" rx="4" fill="#b97b4f"/><ellipse cx="32" cy="27" rx="12.500" ry="14.500" fill="#c68d5f"/><path d="M19.500 22c4-3 8.500-4.500 12.500-4.500s8.500 1.500 12.500 4.500l-.7 5c-4-2.500-7.800-3.500-11.800-3.500s-7.800 1-11.800 3.500z" fill="#c92a2a"/><path d="M20 31c.5 10 5 16 12 16s11.500-6 12-16c-2 3-4 4.500-6 5-2 1.500-4 2-6 2s-4-.5-6-2c-2-.5-4-2-6-5z" fill="#1d1612"/><path d="M28 39.500h8" stroke="#c68d5f" stroke-width="1.400" stroke-linecap="round"/><path d="M23.500 29l6-2M40.500 29l-6-2" stroke="#1d1612" stroke-width="2.400" stroke-linecap="round"/><circle cx="27.500" cy="30.500" r="1.400" fill="#1d1612"/><circle cx="36.500" cy="30.500" r="1.400" fill="#1d1612"/></svg>';
-const SVG_CHAMP='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M4 64c1-11 11-16 28-16s27 5 28 16z" fill="#1c8a4f"/><path d="M24.500 48l7.500 7 7.500-7" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M28 50l4 9 4-9" fill="none" stroke="#e0b93a" stroke-width="2"/><circle cx="32" cy="60" r="4.300" fill="#f2c94c" stroke="#b8901f" stroke-width="1.200"/><rect x="26.500" y="40" width="11" height="9" rx="4" fill="#d29a6e"/><ellipse cx="32" cy="28" rx="11.500" ry="14" fill="#e0ac80"/><path d="M19.500 27c-1.500-11 5-17 13-17 8.500 0 13 5 12 14-1.500-5-5-8-9.500-8-5.500 0-10 3-15.500 11z" fill="#2a1c14"/><path d="M26 29.500q1.500-1 3 0M35 29.500q1.500-1 3 0" stroke="#2a1c14" stroke-width="1.600" fill="none" stroke-linecap="round"/><path d="M27.500 36q4.500 4.200 9 0z" fill="#fff" stroke="#8a3d2a" stroke-width="1"/><path d="M25 25.500q2.500-1.500 5 0M34 25.500q2.500-1.500 5 0" stroke="#2a1c14" stroke-width="1.300" fill="none" stroke-linecap="round"/></svg>';
-const SVG_TITAN='<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M5 64c1-10 10-15 27-15s26 5 27 15z" fill="#5d6b7a"/><path d="M21 51h22l4 13H17z" fill="#8a97a6"/><circle cx="32" cy="58" r="3.200" fill="#37e6ff"/><rect x="18" y="12" width="28" height="33" rx="10" fill="#9aa8b7"/><rect x="22" y="22" width="20" height="9.500" rx="4.700" fill="#12202c"/><rect x="25" y="25" width="5.500" height="3.200" rx="1.600" fill="#37e6ff"/><rect x="33.500" y="25" width="5.500" height="3.200" rx="1.600" fill="#37e6ff"/><path d="M32 12V6" stroke="#9aa8b7" stroke-width="2"/><circle cx="32" cy="5" r="2.200" fill="#ff5a5a"/><circle cx="17.500" cy="29" r="3.200" fill="#6f7d8c"/><circle cx="46.500" cy="29" r="3.200" fill="#6f7d8c"/><path d="M26 37h12M27 40.500h10" stroke="#5d6b7a" stroke-width="1.500" stroke-linecap="round"/></svg>';
-const CHN={batman:'Бэтмен',jesus:'Иисус',warrior:'Воин',champion:'Чемпион',titan:'Титан',custom:'Свой персонаж'};
-const CHS={batman:BATMAN_SVG,jesus:SVG_JESUS,warrior:SVG_WARRIOR,champion:SVG_CHAMP,titan:SVG_TITAN};
-function charHTML(id){return id=='santa'?SANTA:id=='custom'?(S.buddyAvatar?`<img src="${esc(S.buddyAvatar)}" alt="">`:BATMAN_SVG):(CHS[id]||BATMAN_SVG)}
-const buddyAv=()=>charHTML(S.buddy);
 

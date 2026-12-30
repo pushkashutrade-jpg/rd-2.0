@@ -56,6 +56,10 @@ document.addEventListener('focusin',e=>{
   if(sh&&f.matches(textFields))setTimeout(()=>{if(document.activeElement===f)f.scrollIntoView({block:'nearest',behavior:'smooth'})},320);
 });
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(!fieldFocused())resetViewport()},60)});
+// A restored iOS window may still have the document offset left by the keyboard.
+addEventListener('pageshow',resetViewport);
+addEventListener('orientationchange',resetViewport);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resetViewport()});
 let backdropFocused=false,closingUntil=0;
 document.addEventListener('pointerdown',e=>{
   mdDown=e.target.id==='md';backdropFocused=mdDown&&fieldFocused();
@@ -90,7 +94,7 @@ document.addEventListener('pointercancel',()=>{ignoreRelease=true;clearPress()},
 window.addEventListener('blur',()=>{clearPress();});
 document.addEventListener('keydown',e=>{
   if(rdLocked()||!rdReady||modalOpen())return;
-  if(!e.repeat&&e.target.matches('.select22 [role=button]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click();return}
+  if(!e.repeat&&e.target.matches('[role=button][data-a]:not(button)')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click();return}
   if(!e.repeat&&e.target.matches('#nv [data-n]')&&['Enter',' '].includes(e.key)){e.preventDefault();A.go(e.target.dataset);return}
   if(!e.repeat&&e.target.matches('[role=checkbox][data-a=tg]')&&['Enter',' '].includes(e.key)){
     e.preventDefault();e.target.click();
@@ -114,7 +118,7 @@ document.addEventListener('click',e=>{
     if(backdropFocused||fieldFocused()){document.activeElement.blur();return}
     if(modalDirty&&!confirm('Закрыть без сохранения?'))return;
   }
-  if(!NB.rm&&el.id!=='md'&&el.animate)el.animate([{opacity:.64},{opacity:1}],{duration:155,easing:'ease-out'});
+  if(!NB.rm&&el.id!=='md'&&el.animate&&!el.matches('.ck,.day,.seg>div'))el.animate([{opacity:.8},{opacity:1}],{duration:145,easing:'ease-out'});
   const previous=$('#md .sh');
   const f=Object.hasOwn(A,el.dataset.a)&&A[el.dataset.a];if(f){const response=f(el.dataset,el,e);response?.catch?.(err=>{console.warn('RD action',err.name);toast('Не удалось выполнить действие. Повтори попытку.')})}
   const sheet=$('#md.open .sh');
@@ -135,7 +139,10 @@ document.addEventListener('pointerdown',()=>{LT=Date.now()},{passive:true});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.tagName!='TEXTAREA'||t.dataset.w==null)return;
-  DR[t.dataset.w]=t.value;const b=$('#psv');if(b)b.classList.toggle('gh',!dirty());
+  DR[t.dataset.w]=t.value;
+  const count=$('.cycle-day[aria-pressed=true] .cycle-count');
+  if(count)count.textContent=[...document.querySelectorAll('textarea[data-w]')].reduce((n,area)=>n+area.value.split('\n').filter(line=>line.trim()).length,0)||'–';
+  const b=$('#psv');if(b)b.classList.toggle('gh',!dirty());
 });
 document.addEventListener('change',e=>{
   const t=e.target,f=t.files&&t.files[0];if(!f)return;
@@ -153,14 +160,14 @@ document.addEventListener('visibilitychange',()=>{
   if(!rdReady)return;
   if(document.hidden){flush();return}
   updateDay();
-  checkRemind();setTimeout(checkBuddy,1000);
+  checkRemind();
 });
 addEventListener('pagehide',()=>{if(rdReady)flush()});
-setInterval(()=>{if(rdReady&&!rdLocked()){updateDay();checkRemind();checkBuddy()}},60000);
+setInterval(()=>{if(rdReady&&!rdLocked()){updateDay();checkRemind()}},60000);
 
 
 const NAVL=['Главная','План','Тело','Деньги','Стрики','Настройки','Профиль','Прогресс'];
-const NAVS=()=>[0,2,7,6],navIdx=()=>NAVS().indexOf(({1:0,3:0,4:0,5:6})[tab]??tab);
+const NAVS=()=>[0,1,2,3,4],navIdx=()=>tab<5?tab:0;
 /* жидкая обводка: пружина с растяжением по скорости */
 const NB={x:0,v:0,tx:0,s:1,sv:0,ts:1,w:0,run:false,t0:0,drag:false,rm:matchMedia('(prefers-reduced-motion:reduce)').matches};
 const navItems=()=>$('#nv').querySelectorAll('div');
@@ -177,7 +184,7 @@ function nbGo(tx,ts,snap){NB.tx=tx;NB.ts=ts;if(snap||NB.rm){NB.x=tx;NB.v=0;NB.s=
 function navBub(i,snap,sc){const nv=$('#nv');if(i<0){nv.classList.remove('has');return}const it=navItems()[i];if(!it)return;nv.firstChild.style.width=it.offsetWidth+'px';NB.w=it.offsetWidth;const was=nv.classList.contains('has');nv.classList.add('has');nbGo(it.offsetLeft,sc||1,snap||!was)}
 function renderNav(){
   const nv=$('#nv'),mk=interfaceLang(),rebuilt=!nv.firstChild||nv.dataset.m!==mk;
-  if(rebuilt){nv.dataset.m=mk;nv.innerHTML='<i class="nbub"></i>'+NAVS().map(t=>`<div role="button" tabindex="0" aria-label="${navigationName(t)}" data-n="${t}"><b>${art22(nav22[t],23)}</b></div>`).join('')}
+  if(rebuilt){nv.dataset.m=mk;nv.innerHTML='<i class="nbub"></i>'+NAVS().map(t=>`<div role="button" tabindex="0" aria-label="${navigationName(t)}" data-n="${t}"><b>${svg(NAVIC[t],24)}</b>${navigationName(t)}</div>`).join('')}
   navItems().forEach((e,i)=>{e.classList.toggle('on',navIdx()==i);e.setAttribute('aria-current',navIdx()==i?'page':'false')});
   navBub(navIdx(),rebuilt);
 }
@@ -199,10 +206,10 @@ function renderNav(){
   nv.addEventListener('pointerup',e=>{if(e.isPrimary&&on){hv=idx(e.clientX,e.clientY);end(1)}});
   nv.addEventListener('pointercancel',e=>{if(e.isPrimary)end(0)});
   nv.addEventListener('lostpointercapture',()=>end(0));
-  addEventListener('resize',()=>navBub(navIdx(),true));
+  addEventListener('resize',()=>{if(nv.firstChild&&!NB.drag)navBub(navIdx(),true)});
 })();
 
-const selectorTracks='.seg,.chips,.strip,.thp';
+const selectorTracks='.seg,.strip,.thp';
 let slide=null;
 function moveHighlight(track,item,center){
   const width=item.offsetWidth;
@@ -217,13 +224,6 @@ function positionSelectors(){
     const item=track.querySelector(':scope > .on');
     if(!item||slide?.track===track)return;
     moveHighlight(track,item);
-    if(track.matches('.chips')&&track.scrollWidth>track.clientWidth){
-      const l=item.offsetLeft,r=l+item.offsetWidth;
-      if(l<track.scrollLeft+8||r>track.scrollLeft+track.clientWidth-8){
-        const x=l-(track.clientWidth-item.offsetWidth)/2;
-        track.scrollTo({left:x,behavior:NB.rm?'instant':'smooth'});
-      }
-    }
   });
 }
 addEventListener('resize',positionSelectors);
@@ -246,10 +246,6 @@ document.addEventListener('pointermove',e=>{
     track.classList.add('sliding');
   }
   const rect=track.getBoundingClientRect();
-  if(track.matches('.chips')){
-    if(e.clientX<rect.left+30)track.scrollLeft-=12;
-    if(e.clientX>rect.right-30)track.scrollLeft+=12;
-  }
   const center=e.clientX-rect.left+track.scrollLeft;
   const distance=item=>Math.abs(center-item.offsetLeft-item.offsetWidth/2);
   const items=[...track.querySelectorAll(':scope > div[data-a],:scope > .chip22')];
@@ -273,3 +269,29 @@ function endSlide(e){
 }
 document.addEventListener('pointerup',endSlide);
 document.addEventListener('pointercancel',endSlide);
+
+// Keep horizontal day changes separate from text selection and vertical page scroll.
+(()=>{
+ let gesture=null;
+ document.addEventListener('pointerdown',e=>{
+   const panel=e.target.closest('.cycle-picker');
+   gesture=panel&&e.isPrimary&&e.button===0&&!modalOpen()&&!rdLocked()
+     ?{id:e.pointerId,x:e.clientX,y:e.clientY,panel}:null;
+ });
+ document.addEventListener('pointercancel',()=>{gesture=null});
+ document.addEventListener('pointerup',e=>{
+   const g=gesture;gesture=null;
+   if(!g||g.id!==e.pointerId||multiTouch||!g.panel.isConnected||rdLocked()||modalOpen())return;
+   const dx=e.clientX-g.x,dy=e.clientY-g.y;
+   if(Math.abs(dx)<32||Math.abs(dx)<Math.abs(dy)*1.5)return;
+   ignoreRelease=true;
+   A.cycleStep({n:dx<0?1:-1});
+ });
+ document.addEventListener('keydown',e=>{
+   if(!e.target.closest('.cycle-picker')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+   e.preventDefault();
+   A.cycleStep({n:e.key==='ArrowRight'?1:-1});
+   $('.cycle-day[aria-pressed=true]')?.focus({preventScroll:true});
+ });
+})();
+

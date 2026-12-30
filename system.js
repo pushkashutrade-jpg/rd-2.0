@@ -14,7 +14,7 @@ function lockScreen(){
  if(rdLocked()||!hasPin())return;
  const el=document.createElement('section');el.id='lock3';
  el.innerHTML=`<form id="unlock3">${RD_MARK}${codeField('code','PIN приложения')}<p class="err"></p><button class="b">Открыть RD</button></form>`;
- document.body.append(el);document.activeElement?.blur();for(const id of ['app','md','buddy'])$('#'+id).inert=true;
+ document.body.append(el);document.activeElement?.blur();for(const id of ['app','md'])$('#'+id).inert=true;
 }
 let tries=0,until=0;
 document.addEventListener('submit',async e=>{
@@ -29,7 +29,7 @@ document.addEventListener('submit',async e=>{
      if(await verifier(code,salt)!==hash){if(++tries>=5)until=Date.now()+30000;msg.textContent='Неверный PIN';f.reset();return}
      tries=until=0;
      if(f.id==='unlock3'){
-       $('#lock3').remove();$('#app').inert=modalOpen();$('#md').inert=$('#buddy').inert=false;
+       $('#lock3').remove();$('#app').inert=modalOpen();$('#md').inert=false;
        if(!rdReady)startRD();dispatchEvent(new Event('rd-unlocked'));return
      }
      localStorage.removeItem(pinKey)
@@ -75,13 +75,13 @@ async function startRD(){
  try{
    S=await RDStore.init();S.seenVer=VER;save();
    rdReady=true;render(false);dispatchEvent(new Event('rd-ready'));
-   setTimeout(checkRemind,1400);setTimeout(checkBuddy,3400);
+   setTimeout(checkRemind,1400);
  }catch(e){
-   rdReady=false;$('#boot')?.remove();$('#nv').hidden=true;
+   rdReady=false;$('#nv').hidden=true;
    $('#v').innerHTML='<section class="c"><h2>История не открылась</h2><p>Проверь свободное место и доступ к хранилищу. Не очищай данные браузера.</p><button class="b" data-a="expNow">Сохранить копию</button> <button class="b gh" data-a="reloadRD">Повторить</button></section>';
    console.error('RD bootstrap',e.name,e.message)
  }
 }
 A.reloadRD=()=>location.reload();
 watchUpdates();
-try{if(hasPin()){lockScreen();$('#boot')?.remove()}else startRD()}catch{startRD()}
+try{if(hasPin()){lockScreen();}else startRD()}catch{startRD()}

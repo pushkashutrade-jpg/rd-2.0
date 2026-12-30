@@ -54,6 +54,3 @@
 .still *,.still *::before,.still *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 @media(min-width:640px){.nav{padding-inline:calc((100vw - 520px)/2)}}
 @media(max-width:365px){.settings .rw{font-size:14px;padding:0 11px}.settings .rw .v{font-size:11px}.settings .link{font-size:13px}.settings header .b{font-size:12px;padding:8px}.settings .row h1{font-size:15px}}
-
-
-
