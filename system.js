@@ -63,7 +63,7 @@ A.checkUpdate=async()=>{
  if(!registration){await watchUpdates();if(!registration)return toast(updateText)}
  if(registration.waiting){
    if(dirty()||modalDirty||!await flush())return toast('Сохрани изменения перед обновлением');
-   if(!confirm('Перезапустить RD? Сначала закрой другие окна RD.'))return;
+   if(!await rdAsk('Закрой другие окна RD перед перезапуском.','Обновить','Установить обновление?'))return;
    navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});
    registration.waiting.postMessage('apply-update');return
  }
@@ -74,6 +74,7 @@ async function startRD(){
  if(opening)return;opening=true;
  try{
    S=await RDStore.init();S.seenVer=VER;save();
+   if(window.RDVault)await RDVault.boot();
    rdReady=true;render(false);dispatchEvent(new Event('rd-ready'));
    setTimeout(checkRemind,1400);
  }catch(e){

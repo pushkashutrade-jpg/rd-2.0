@@ -49,8 +49,19 @@ let planMode='day',showDone=false;
 A.doneList=()=>{showDone=!showDone;render(false)};
 A.planMode=({k})=>{planMode=k;render(false)};
 A.planDay=({d})=>{planMode='day';A.sel({d})};
+// Count all preceding daily streaks in one pass. Today's taps reuse yesterday's values.
+let streakCache;
+function streakBase(cycle,day){
+ if(streakCache?.date===day&&streakCache.owner===S&&streakCache.rev===RDStore.historyRev)return streakCache.counts;
+ const counts=new Map(),active=new Set([...cycle.daily,...cycle.wdaily].map(t=>t.id));
+ for(let d=prevDay(day);active.size;d=prevDay(d)){
+   const hit=RDStore.pastHit(d);if(!hit)break;
+   for(const id of active)if(hit.has(id))counts.set(id,(counts.get(id)||0)+1);else active.delete(id);
+ }
+ streakCache={date:day,owner:S,rev:RDStore.historyRev,counts};return counts
+}
 function tasks(d,edit,completed=false){
- const cycle=cycleFor(d),dn=S.done[d]||[],index=wd(d);
+ const cycle=cycleFor(d),dn=S.done[d]||[],index=wd(d),today=T();
  const sets=[cycle.plan[index],cycle.daily,dayExtras(d),cycle.wplan[index],cycle.wdaily];
  const rows=sets.flatMap((a,c)=>a.map((t,i)=>({t,c,i}))).sort((a,b)=>(String(a.t.time||'99:99')).localeCompare(b.t.time||'99:99'));
  if(!rows.length)return '<p class="mu">Нет задач на этот день</p>';
@@ -60,11 +71,8 @@ function tasks(d,edit,completed=false){
    const done=dn.includes(t.id),daily=c===1||c===4,editable=edit&&(c===2||cycle===S);
    const action=c===2?'te2':c===0?'te':'cycleEdit',id=esc(t.id);
    let count=0;
-   if(daily&&d<=T()){
-     let day=d===T()&&!done?prevDay(d):d;
-     while(S.done[day]?.includes(t.id)){count++;day=prevDay(day)}
-   }
-   const sub=[t.w?'тренировка':'',daily?'каждый день':''].filter(Boolean).join(' · ');
+   if(daily&&d<=today&&(done||today===d))count=(streakBase(cycle,d).get(t.id)||0)+Number(done);
+   const sub=!edit?'':[Season.label(t,d,done),daily?'каждый день':''].filter(Boolean).join(' · ');
    const time=esc(t.time||'');
    return `<div class="t ${done?'dn':''}" data-task="${id}">
      ${edit?`<time ${editable?`role="button" tabindex="0" aria-label="Время задачи ${esc(t.t)}" data-a="taskTime" data-i="${id}"`:''}>${time||'—'}</time>`:''}
@@ -82,7 +90,7 @@ function home(){
  <button class="plain today22" data-a="today">${shortDay(sel)}${sel!==T()?'<small>Сегодня</small>':''}</button>${strip()}
  ${dayScale()}
  <button class="c plain insightLink" data-a="openProgress"><span>Прогресс<span class="row"><b>${score.score?.toFixed(1)??'—'} <small>/10</small></b>${delta22(score.score,old.score,'')}</span></span>${spark22(score.series,'trendWeek')}${chevron22()}</button>
- <section class="c tasks22"><div class="row sp"><button class="plain row" data-a="tt" aria-expanded="${!S.hideT}" aria-controls="daily-list">Задачи ${svg(CHEV,17)}</button>${newTask}</div>
+ <section class="c tasks22"><div class="row sp"><button class="plain row" data-a="tt" aria-expanded="${!S.hideT}" aria-controls="daily-list">Задачи ${Season.slots(sel)} ${svg(CHEV,17)}</button>${newTask}</div>
  <div id="daily-list" ${S.hideT?'inert aria-hidden="true"':''}><div>${tasks(sel,false)}
  ${completed?`<button class="plain row sp past" data-a="doneList" aria-expanded="${showDone}"><span>Выполнено　<small>${completed}</small></span>${chevron22()}</button>${showDone?tasks(sel,false,true):''}`:''}</div></div></section>`
 }
@@ -137,13 +145,13 @@ function body(){
 A.yearReport=()=>{range22='year';compare22='me';A.go({n:7})};
 function profile(){
  if(ps!==0)return profileDetails();
- const {xp,earned}=levelStats22(),lvl=1+Math.floor(xp / XP_PER_LEVEL),s=mainSeries(),n=s?cur(s):0;
+ const {xp,earned}=levelStats22(),lvl=Season.level(xp),s=mainSeries(),n=s?cur(s):0;
  const [current]=weeklyScore();
  const entry=(icon,name,a,extra='',value='')=>`<button class="plain row" data-a="${a}" ${extra}>${art22(icon)}<span>${name}</span><small>${value}</small>${chevron22()}</button>`;
  return top22('Профиль')+`<section class="profile22">
  <button class="plain" data-a="ava" aria-label="Фото профиля">${portrait(118)}</button>
  <button class="plain" data-a="localName">${esc(S.displayName||'Указать имя')} ›</button>
- <button class="plain" data-a="level22"><strong>Уровень ${lvl}</strong>${prog((xp % XP_PER_LEVEL) * 100 / XP_PER_LEVEL)}<small>${xp % XP_PER_LEVEL} / ${XP_PER_LEVEL} XP</small></button>
+ <button class="plain" data-a="level22">${Season.jewel(lvl)}<strong>Уровень ${lvl}</strong>${Season.bar(xp)}</button>
  </section>
  <div class="pairs">
  <button class="plain c" data-a="ps" data-p="4">${frame(n,87,'')}Обводки<small>${RT[tierIdx(n)].n} · ${n} дн.</small></button>

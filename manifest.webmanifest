@@ -1,7 +1,8 @@
 {
   "name": "RD · Road to the Dream",
-  "version": "2.2.2",
-  "short_name": "RD Community",
+  "version": "3.0.0",
+  "short_name": "RD",
+  "id": "./",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",

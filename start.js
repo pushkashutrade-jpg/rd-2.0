@@ -22,13 +22,18 @@ const textFields='textarea,input:not([type]),input:is([type=text],[type=number],
    а положение шторки считается по visualViewport. */
 const root=document.documentElement,vv=window.visualViewport;
 let kbOn=false,vpT=0,mdDown=false;
+let vpFrame=0,vHeight=-1,vTop=-1;
 function fitViewport(){
-  if(vv){
-    root.style.setProperty('--vvh',vv.height+'px');
-    root.style.setProperty('--vvt',vv.offsetTop+'px');
-    kbOn=innerHeight-vv.height>120;
-    root.classList.toggle('kb',kbOn);
-  }
+  if(!vv||vpFrame)return;
+  vpFrame=requestAnimationFrame(()=>{
+    vpFrame=0;
+    const h=Math.round(vv.height),top=Math.max(0,Math.round(vv.offsetTop));
+    if(h<100)return;
+    const keyboard=innerHeight-h>120;
+    if(vHeight!==h){vHeight=h;root.style.setProperty('--vvh',h+'px')}
+    if(vTop!==top){vTop=top;root.style.setProperty('--vvt',top+'px')}
+    if(kbOn!==keyboard){kbOn=keyboard;root.classList.toggle('kb',keyboard)}
+  });
 }
 function fieldFocused(){const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,textarea,select'))}
 /* вернуть страницу на место после закрытия клавиатуры */
@@ -47,13 +52,14 @@ function focusField(field){
   }
 }
 if(vv){
+  fitViewport();
   vv.addEventListener('resize',()=>{fitViewport();if(!kbOn)resetViewport()});
   vv.addEventListener('scroll',fitViewport);
 }
 document.addEventListener('focusin',e=>{
   fitViewport();
   const f=e.target,sh=f.closest&&f.closest('.sh');
-  if(sh&&f.matches(textFields))setTimeout(()=>{if(document.activeElement===f)f.scrollIntoView({block:'nearest',behavior:'smooth'})},320);
+  if(sh&&!f.closest('#rd-compose')&&f.matches(textFields))setTimeout(()=>{if(document.activeElement===f)f.scrollIntoView({block:'nearest',behavior:'smooth'})},320);
 });
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(!fieldFocused())resetViewport()},60)});
 // A restored iOS window may still have the document offset left by the keyboard.
@@ -65,8 +71,10 @@ document.addEventListener('pointerdown',e=>{
   mdDown=e.target.id==='md';backdropFocused=mdDown&&fieldFocused();
 },true);
 document.addEventListener('input',e=>{if(e.target.closest('#md'))modalDirty=true});
-document.addEventListener('keydown',e=>{
-  if(!rdLocked()&&e.key==='Escape'&&modalOpen()){e.preventDefault();if(!modalDirty||confirm('Закрыть без сохранения?'))close()}
+document.addEventListener('keydown',async e=>{
+  if(RDDialog.showing)return;
+  if(!rdLocked()&&e.key==='Escape'&&document.querySelector('#md.open #social')){e.preventDefault();(document.querySelector('#social .message-actions [data-social=cancelMenu]')||document.querySelector('#social .social-head button'))?.click();return}
+  if(!rdLocked()&&e.key==='Escape'&&modalOpen()){e.preventDefault();if(!modalDirty||await rdAsk('Изменения в этой форме будут потеряны.','Закрыть','Закрыть без сохранения?','Остаться',true))close()}
 });
 // A drag or long press owns only its own release. Never debounce the next tap.
 let press=null,ignoreRelease=false,multiTouch=false;
@@ -103,7 +111,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('contextmenu',e=>{
   if(!e.target.closest('input,select,textarea,[contenteditable=true],a'))e.preventDefault();
 });
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   if(rdLocked())return;
   if(performance.now()<closingUntil&&e.isTrusted&&e.detail>0&&!modalOpen()){e.preventDefault();return}
   if(ignoreRelease&&e.isTrusted&&e.detail>0){e.preventDefault();return}
@@ -116,7 +124,7 @@ document.addEventListener('click',e=>{
     /* закрывать по подложке только если и нажатие началось на ней, и поле не в фокусе */
     if(!mdDown)return;
     if(backdropFocused||fieldFocused()){document.activeElement.blur();return}
-    if(modalDirty&&!confirm('Закрыть без сохранения?'))return;
+    if(modalDirty&&!await rdAsk('Изменения в этой форме будут потеряны.','Закрыть','Закрыть без сохранения?','Остаться',true))return;
   }
   if(!NB.rm&&el.id!=='md'&&el.animate&&!el.matches('.ck,.day,.seg>div'))el.animate([{opacity:.8},{opacity:1}],{duration:145,easing:'ease-out'});
   const previous=$('#md .sh');
@@ -214,10 +222,9 @@ let slide=null;
 function moveHighlight(track,item,center){
   const width=item.offsetWidth;
   const left=center==null?item.offsetLeft:Math.max(0,Math.min(track.scrollWidth-width,center-width/2));
-  track.style.setProperty('--slide-x',left+'px');
-  track.style.setProperty('--slide-y',item.offsetTop+'px');
-  track.style.setProperty('--slide-w',width+'px');
-  track.style.setProperty('--slide-h',(track.matches('.thp')?item.firstElementChild.offsetHeight:item.offsetHeight)+'px');
+  const top=item.offsetTop,height=track.matches('.thp')?item.firstElementChild.offsetHeight:item.offsetHeight;
+  const props={'--slide-x':left,'--slide-y':top,'--slide-w':width,'--slide-h':height};
+  for(const key in props)if(track.style.getPropertyValue(key)!==props[key]+'px')track.style.setProperty(key,props[key]+'px');
 }
 function positionSelectors(){
   document.querySelectorAll(selectorTracks).forEach(track=>{

@@ -83,8 +83,8 @@ A.removeExercise=(_,el)=>el.closest('fieldset').remove();
 function archiveProgram(p){
   if(p&&Object.values(S.logs).some(day=>day[p.id]?.length))S.programArchive.push({...p,archived:true});
 }
-A.deleteProgram=({i})=>{if(confirm('Удалить программу?')){archiveProgram(S.programs.find(p=>p.id===i));S.programs=S.programs.filter(p=>p.id!==i);close();render()}};
-A.saveProgram=({i})=>{
+A.deleteProgram=async({i})=>{if(await rdAsk('Прошлые тренировки с отметками останутся в архиве.','Удалить','Удалить программу?','Отмена',true)){archiveProgram(S.programs.find(p=>p.id===i));S.programs=S.programs.filter(p=>p.id!==i);close();render()}};
+A.saveProgram=async({i})=>{
   const name=$('#programName').value.trim(),items=[...document.querySelectorAll('#exercises fieldset')].map(row=>{
     const [name,n,reps,note]=[...row.querySelectorAll('input')].map(el=>el.value.trim());
     return {name,sets:Number(n),reps,note};
@@ -93,7 +93,7 @@ A.saveProgram=({i})=>{
   const p=S.programs.find(x=>x.id===i);
   if(p){
     if((items.length!==p.items.length||items.some((e,k)=>e.name!==p.items[k].name||e.sets!==p.items[k].sets))&&Object.values(S.logs).some(day=>day[i]?.length)){
-      if(!confirm('Сохранить старые подходы в архиве и начать новую версию?'))return;
+      if(!await rdAsk('Прошлые подходы останутся в архиве.','Сохранить','Новая версия тренировки'))return;
       archiveProgram(p);p.id=i=uid();S.diaryIds.push(i);
     }
     Object.assign(p,{name,items});

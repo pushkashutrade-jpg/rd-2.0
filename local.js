@@ -73,7 +73,10 @@ const avg22=arr=>arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
 function metrics22(dates){
  const totals=Array.from({length:6},()=>[0,0]),series=[];
  for(const d of dates){
-  const [x,y]=dayS(d),[a,b]=workoutStats(d),v=bodyState(d),habits=S.st.filter(s=>d>=s.s&&!s.fr?.[d]);
+  const rows=dayItems(d),y=rows.length,done=new Set(S.done[d]||[]);
+  let x=0,a=0,b=0;
+  for(const t of rows){const hit=done.has(t.id);if(hit)x++;if(isWorkout(t)){b++;if(hit)a++}}
+  const v=bodyState(d),habits=S.st.filter(s=>d>=s.s&&!s.fr?.[d]);
   const pairs=[[x,y],[a,b],[habits.filter(s=>s.ch[d]).length,habits.length],[Math.min(8,v.sleep||0),v.sleep==null?0:8],[v.energy||0,v.energy?5:0],[v.mood||0,v.mood?5:0]];
   pairs.forEach(([val,max],i)=>{if(max){totals[i][0]+=val;totals[i][1]+=max}});
   series.push(avg22(pairs.filter(r=>r[1]).map(([val,max])=>val/max*10)));

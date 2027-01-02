@@ -1,6 +1,6 @@
 'use strict';
 /* ========== JS ========== */
-const VER='2.2.2',RELEASE='Community';
+const VER='3.0.0',RELEASE='Road to the Dream';
 const $=s=>document.querySelector(s);
 const DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],DL=['П','В','С','Ч','П','С','В'];
 const DF=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
@@ -12,7 +12,13 @@ const pd=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)};
 const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const wd=s=>(pd(s).getDay()+6)%7,mon=s=>add(s,-wd(s));
 const dim=(y,m)=>new Date(y,m+1,0).getDate();
-const T=()=>ymd(new Date());
+let cachedUtcDay=-1,cachedDate='';
+const moscowDay=()=>{
+ const stamp=Date.now()+10800000,day=Math.floor(stamp/86400000);
+ if(day!==cachedUtcDay){cachedDate=new Date(stamp).toISOString().slice(0,10);cachedUtcDay=day}
+ return cachedDate
+};
+const T=()=>moscowDay()>='2027-01-05'?cachedDate:ymd(new Date());
 const NF=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const rub=n=>NF.format(Math.round(n*100)/100)+' ₽';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -32,7 +38,7 @@ const ICO={snow:'<path d="M12 2v20M4.9 7l14.2 10M19.1 7L4.9 17"/>',goal:'<circle
 
 const AR=x=>Array.isArray(x)?x.filter(q=>q&&typeof q=='object'):[];
 const OB=x=>x&&typeof x=='object'&&!Array.isArray(x)?x:{};
-const TASKS=x=>AR(x).filter(t=>t.id!=null).map(t=>({id:t.id,t:String(t.t==null?'':t.t),...(/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)?{time:t.time}:{}),...(t.w?{w:1}:{})}));
+const TASKS=x=>AR(x).filter(t=>t.id!=null).map(t=>({id:t.id,block:Season.kind(t),t:String(t.t==null?'':t.t),...(/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)?{time:t.time}:{}),...(t.w?{w:1}:{})}));
 const OLDW=/(силов|футбол|тренир|бег|кардио|йог|растяж|плаван|ходьб|прогул|спорт|зал|фитнес|вело)/i;
 const SEIDS=['std','ocean','forest','sunset','violet'],NVIDS=['classic','bold','soft','neon','fill','thin'],FZ_MAX=3,CUK=['RUB','USD','EUR','UZS'];
 /* цвета обводки профиля: d = с какой серии, e = эффекты */
@@ -165,6 +171,13 @@ function cycleFor(d){
   while(lo<hi){const mid=(lo+hi)>>1;if(arr[mid].until>d)hi=mid;else lo=mid+1}
   return arr[lo]||S;
 }
+// A completed occurrence stays available for undo even if its template changes.
+function retainToday(t){
+ const day=T();
+ if(!S.done[day]?.includes(t.id))return;
+ const rows=S.once[day]??=[];
+ if(!rows.some(a=>a.id===t.id))rows.push({...t});
+}
 function freezeCycle(){
   const until=T();const arr=S.pastCycles??=[];
   if(!arr.length||arr.at(-1).until<until)arr.push(JSON.parse(JSON.stringify({until,plan:S.plan,wplan:S.wplan,daily:S.daily,wdaily:S.wdaily})));
@@ -245,7 +258,10 @@ function monthStat(y,m){
   return{dn,pl,ms,end:ymd(new Date(y,m,n))<td};
 }
 function goalMet(){const g=S.mGoal;if(!g)return false;const t=new Date();return monthStat(t.getFullYear(),t.getMonth()).dn>=g}
-const getArr=k=>k=='d'?S.daily:k=='wd'?S.wdaily:k[0]=='w'?S.wplan[+k.slice(1)]:S.plan[+k];
+const rawArr=k=>k=='d'?S.daily:k=='wd'?S.wdaily:k[0]=='w'?S.wplan[+k.slice(1)]:S.plan[+k];
+const baseKey=k=>k.replace(/^[sr]/,'');
+const blockKey=k=>k[0]==='s'?'skill':k[0]==='r'?'rest':k[0]==='w'?'sport':'home';
+const getArr=k=>rawArr(baseKey(k)).filter(t=>Season.kind(t)===blockKey(k));
 const arrTxt=k=>(getArr(k)||[]).map(t=>t.t).join('\n');
 const dirty=()=>Object.keys(DR).some(k=>DR[k]!==arrTxt(k));
 const draft=k=>k in DR?DR[k]:arrTxt(k);
@@ -254,7 +270,7 @@ function garland(){return'<div class="garland">'+'<i></i>'.repeat(9)+'</div>'}
 
 function cyclePanel(){
   const wk=k=>k==='d'?'wd':'w'+k;
-  const count=k=>[k,wk(k)].reduce((n,key)=>n+draft(key).split('\n').filter(line=>line.trim()).length,0);
+  const count=k=>[k,'s'+k,'r'+k,wk(k)].reduce((n,key)=>n+draft(key).split('\n').filter(line=>line.trim()).length,0);
   const dayButton=(k,i)=>`<button type="button" class="cycle-day" data-a="pc" data-k="${k}" aria-pressed="${ck===k}" aria-label="${i?DF[i-1]:'Все дни'}"><span>${CL[i]}</span><span class="cycle-count">${count(k)||'–'}</span></button>`;
   return `<section class="cycle-picker" aria-label="Дни цикла">
     <div class="cycle-top">${dayButton('d',0)}<div class="cycle-pager">
@@ -264,8 +280,7 @@ function cyclePanel(){
     </div></div>
     <div class="cycle-days">${CK.slice(1).map((k,i)=>dayButton(k,i+1)).join('')}</div>
   </section>
-<div class="c"><div class="row sp"><h3 style="margin:0">Задачи</h3><small>${ck=='d'?'все дни':DF[+ck]}</small></div><textarea data-w="${ck}" rows="5" >${esc(draft(ck))}</textarea></div>
-<div class="c"><div class="row sp"><h3 style="margin:0">Тренировки</h3>${svg(FL,22)}</div><textarea data-w="${wk(ck)}" rows="4" >${esc(draft(wk(ck)))}</textarea></div>
+${[ck,'s'+ck,'r'+ck,wk(ck)].map(k=>`<div class="c cycle-block"><div class="row sp"><h3>${Season.name(blockKey(k))}</h3><small>+${String(Season.rate(blockKey(k))).replace('.',',')}</small></div><textarea data-w="${k}" rows="3" placeholder="По одной задаче на строку">${esc(draft(k))}</textarea></div>`).join('')}
 <button class="b${dirty()?'':' gh'}" id="psv" data-a="psv" style="width:100%;margin-bottom:12px">Сохранить</button>`;
 }
 function goalsPanel(){
@@ -332,11 +347,13 @@ function render(write=true){
     if(strip){strip.getAnimations().filter(a=>a.id==='week').forEach(a=>a.cancel());strip.animate([{transform:'translateX('+dir*18+'px)',opacity:.78},{transform:'none',opacity:1}],{id:'week',duration:215,easing:'ease-out'})}
   }
   dir=0;
-  renderNav();
+  if(changed||$('#nv').dataset.m!==interfaceLang())renderNav();
   positionSelectors();
+  if(tab===0)dispatchEvent(new Event('rd-home-render'));
   if(tab===5)refreshHealth();
   if(tab===3||(tab===5&&settingPage==='other'))FX.refresh();
   if(write||priorRecord!==S.rb)save();
+  if(tab===1&&rdReady)Season.ensureDay(sel);
 }
 function softRender(){if(Date.now()-LT<700){clearTimeout(softRender.h);softRender.h=setTimeout(softRender,750);return}if(tab!=6&&!modalOpen())render()}
 
@@ -360,11 +377,11 @@ A.tt=()=>{S.hideT=!S.hideT;render()};
 A.ct=()=>{calOpen=!calOpen;render(false)};
 A.msel=d=>{sel=d.d;calOpen=false;render(false)};
 A.mn=d=>{const x=pd(sel),m=x.getMonth()+ +d.n,n=dim(x.getFullYear(),m);sel=ymd(new Date(x.getFullYear(),m,Math.min(x.getDate(),n)));render(false)};
-A.ta=()=>form('Новая задача на день',[{k:'t',l:'Название'},{k:'d',t:'date',l:'Только на дату',v:sel},{k:'time',t:'time',l:'Время (по желанию)'}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';sel=v.d;planMode='day';if(tab===0)S.hideT=false;(S.once[v.d]=S.once[v.d]||[]).push({id:uid(),t:v.t.trim(),time:v.time})});
+A.ta=()=>form('Новая задача на день',[{k:'t',l:'Название'},{k:'d',t:'date',l:'Только на дату',v:sel},Season.field(),{k:'time',t:'time',l:'Время (по желанию)'}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';sel=v.d;planMode='day';if(tab===0)S.hideT=false;(S.once[v.d]=S.once[v.d]||[]).push({id:uid(),t:v.t.trim(),...Season.props(v.block),time:v.time})});
 A.bodyDetail=()=>form('Тренировка',[{k:'t',l:'Что сделаете',v:'Прогулка 30 минут'}],v=>{if(!v.t.trim())return'Введите активность';const a=S.once[sel]=S.once[sel]||[];a.unshift({id:uid(),t:v.t.trim(),w:1});const b=bodyState(sel);b.session=true;S.body[sel]=b;toast('Тренировка добавлена в план')});
 
-A.te=d=>{const w=wd(sel),t=S.plan[w].find(x=>x.id==d.i);if(!t)return;form('Задача цикла',[{k:'t',l:'Название',v:t.t},{k:'time',t:'time',l:'Время',v:t.time},{k:'w',l:'Перенести на день',v:w,o:DF.map((x,i)=>[i,x])}],v=>{if(!v.t.trim())return'Введите название';freezeCycle();t.t=v.t.trim();t.time=v.time;if(+v.w!=w){S.plan[w]=S.plan[w].filter(x=>x!=t);S.plan[+v.w].push(t)}},1);F.del=()=>{freezeCycle();S.plan[w]=S.plan[w].filter(x=>x!=t)}};
-A.te2=d=>{const arr=S.once[sel]||[],t=arr.find(x=>x.id==d.i);if(!t)return;form('Задача дня',[{k:'t',l:'Название',v:t.t},{k:'d',t:'date',l:'Дата',v:sel},{k:'time',t:'time',l:'Время',v:t.time}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';if(v.d!=sel){if(S.done[sel]?.includes(t.id)){if(v.d>T())return 'Сначала сними отметку выполнения';S.done[sel]=S.done[sel].filter(id=>id!==t.id);const ids=S.done[v.d]??=[];if(!ids.includes(t.id))ids.push(t.id)}S.once[sel]=arr.filter(x=>x!=t);(S.once[v.d]=S.once[v.d]||[]).push(t)}t.t=v.t.trim();t.time=v.time},1);F.del=()=>{S.once[sel]=(S.once[sel]||[]).filter(x=>x!=t)}};
+A.te=d=>{const w=wd(sel),t=S.plan[w].find(x=>x.id==d.i);if(!t)return;if(w===wd(T())&&S.done[T()]?.includes(t.id))return toast('Сначала сними сегодняшнюю отметку');form('Задача цикла',[{k:'t',l:'Название',v:t.t},{k:'time',t:'time',l:'Время',v:t.time},{k:'w',l:'Перенести на день',v:w,o:DF.map((x,i)=>[i,x])}],v=>{if(!v.t.trim())return'Введите название';freezeCycle();t.t=v.t.trim();t.time=v.time;if(+v.w!=w){S.plan[w]=S.plan[w].filter(x=>x!=t);S.plan[+v.w].push(t)}},1);F.del=()=>{freezeCycle();S.plan[w]=S.plan[w].filter(x=>x!=t)}};
+A.te2=d=>{if(S.done[sel]?.includes(d.i))return toast('Сначала сними отметку выполнения');const arr=S.once[sel]||[],t=arr.find(x=>x.id==d.i);if(!t)return;form('Задача дня',[Season.field(t),{k:'t',l:'Название',v:t.t},{k:'d',t:'date',l:'Дата',v:sel},{k:'time',t:'time',l:'Время',v:t.time}],v=>{if(!v.t.trim())return'Введите название';if(!v.d)return'Укажите дату';if(S.done[sel]?.includes(t.id))return 'Сначала сними отметку выполнения';Object.assign(t,Season.props(v.block));if(v.d!=sel){if(S.done[sel]?.includes(t.id)){if(v.d>T())return 'Сначала сними отметку выполнения';S.done[sel]=S.done[sel].filter(id=>id!==t.id);const ids=S.done[v.d]??=[];if(!ids.includes(t.id))ids.push(t.id)}S.once[sel]=arr.filter(x=>x!=t);(S.once[v.d]=S.once[v.d]||[]).push(t)}t.t=v.t.trim();t.time=v.time},1);F.del=()=>{S.once[sel]=(S.once[sel]||[]).filter(x=>x!=t)}};
 A.mv=d=>{const a=S.plan[wd(sel)],i=+d.i,j=i+ +d.n;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()};
 A.per=d=>{per=d.p;HL=60;render(false)};
 A.hmore=()=>{HL+=60;render(false)};
@@ -421,9 +438,12 @@ const sync=(arr,txt)=>{
 function doSave(after){
   document.querySelectorAll('textarea[data-w]').forEach(t=>{DR[t.dataset.w]=t.value});
   let removed=0;const plan=[];
-  Object.keys(DR).forEach(k=>{const old=getArr(k)||[],nw=sync(old,DR[k]);removed+=old.filter(o=>!nw.some(q=>q.id==o.id)).length;plan.push([k,nw])});
-  const apply=()=>{if(plan.length)freezeCycle();plan.forEach(([k,nw])=>{if(k=='d')S.daily=nw;else if(k=='wd')S.wdaily=nw.map(t=>({...t,w:1}));else if(k[0]=='w')S.wplan[+k.slice(1)]=nw.map(t=>({...t,w:1}));else S.plan[+k]=nw});DR={};if(after===6)ps=0;if(after!=null)tab=after;close();render();flush().then(ok=>{if(ok)toast('План сохранён')})};
-  if(removed>0){PEND=apply;modal(`<h3>удалить задачи?</h3><small>Из цикла будет удалено задач: ${removed}. Прошлые дни сохранятся. Новые строки начнут свои серии.</small><div class="row" style="margin-top:12px"><button class="b red" data-a="psy">Удалить и сохранить</button><button class="b gh" data-a="close">Отмена</button></div>`)}else apply();
+  Object.keys(DR).forEach(k=>{const old=getArr(k)||[],nw=sync(old,DR[k]).map(t=>({...t,block:blockKey(k)}));removed+=old.filter(o=>!nw.some(q=>q.id==o.id)).length;plan.push([k,nw])});
+  const apply=()=>{if(plan.length)freezeCycle();plan.forEach(([k,nw])=>{
+    const slot=baseKey(k).replace(/^w/,'');
+    if(slot==='d'||slot===String(wd(T())))for(const t of getArr(k))if(!nw.some(v=>v.id===t.id))retainToday(t);
+    const arr=rawArr(baseKey(k)),kind=blockKey(k);arr.splice(0,arr.length,...arr.filter(t=>Season.kind(t)!==kind),...nw.map(t=>kind==='sport'?{...t,w:1}:t))});DR={};if(after===6)ps=0;if(after!=null)tab=after;close();render();flush().then(ok=>{if(ok)toast('План сохранён')})};
+  if(removed>0){PEND=apply;modal(`<h3>удалить задачи?</h3><small>Из цикла будет удалено задач: ${removed}. Прошлые дни и выполненные сегодня задачи сохранятся. Новые строки начнут свои серии.</small><div class="row" style="margin-top:12px"><button class="b red" data-a="psy">Удалить и сохранить</button><button class="b gh" data-a="close">Отмена</button></div>`)}else apply();
 }
 A.psv=()=>doSave(null);A.psv2=()=>doSave(AFTER);
 A.psy=()=>{const f=PEND;PEND=null;f&&f()};
@@ -507,12 +527,12 @@ A.pcset=d=>{if(d.c&&!cuOK(d.c))return toast(NORATE);if(d.c)S.pc[d.k]=d.c;else de
 A.dcu=()=>curModal('Основная валюта',curRows(dcur(),'dcset'));
 A.dcset=d=>{if(!cuOK(d.c))return toast(NORATE);S.defCur=d.c;close();render()};
 A.pcres=()=>{S.pc={};render();toast('Валюты панелей сброшены')};
-A.tg=d=>{
+A.tg=d=>Season.toggle(d,()=>{
   if(sel>T())return toast('Будущие дни нельзя отметить');
   const a=S.done[sel]=S.done[sel]||[],i=a.indexOf(d.i);i<0?a.push(d.i):a.splice(i,1);
   render();
   if(i<0&&sel===T()){const [done,total]=dayS(sel);if(done===total&&total)celebrateDay()}
-};
+});
 A.sk=d=>{const s=S.st.find(x=>x.id==d.i);if(!s)return;if(sel>T())return toast('Будущие дни нельзя отметить');if(sel<s.s)return toast('День раньше даты начала');if(s.fr&&s.fr[sel])return toast('День заморожен');
   s.ch[sel]?delete s.ch[sel]:s.ch[sel]=1;render();};
 

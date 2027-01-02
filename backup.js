@@ -76,6 +76,7 @@ const RDBackup = (() => {
     const data=JSON.parse(JSON.stringify(S)),selected=groups[part][1];
     if(selected)for(const k of Object.keys(data))if(!selected.includes(k))delete data[k];
     const packet={app:'RD',ver:VER,format:3,at:new Date().toISOString(),part,data,media:{}};
+    if(part==='all')packet.season=Season.snapshot();
     const files=new Map();
     if(type==='zip')for(const key of media){
       if(!data[key])continue;
@@ -116,7 +117,7 @@ const RDBackup = (() => {
     if(part==='all')guard(Array.isArray(state.plan)&&state.plan.length===7&&Array.isArray(state.tx)&&Array.isArray(state.cards)&&Array.isArray(state.st)&&state.done&&typeof state.done==='object','Файл не содержит полной копии RD.');
     const keys=groups[part][1];
     if(keys)guard(Object.keys(state).every(k=>keys.includes(k)));
-    return {state:RDStore.validate(state),part,version:ver||'ранняя версия',at:input.at,legacy:!current,dual:!!input.dark};
+    return {season:current&&part==='all'?input.season:null,state:RDStore.validate(state),part,version:ver||'ранняя версия',at:input.at,legacy:!current,dual:!!input.dark};
   }
   function download(blob,name){
     const a=document.createElement('a'),url=URL.createObjectURL(blob);
@@ -177,14 +178,17 @@ const RDBackup = (() => {
   A.rdRestore=run(async()=>{
     const p=preview;
     guard(p&&p.owner===RDStore.scope,'Заново открой копию.');
-    if(!confirm('Продолжить восстановление? Изменения в выбранных разделах после даты копии будут заменены.'))return;
+    if(!await rdAsk('Изменения в выбранных разделах после даты копии будут заменены.','Восстановить','Вернуть данные из файла?','Отмена',true))return;
+    if(p.owner!==RDStore.scope||!await RDVault.beforeReplace())return;
     preview=null;
-    const n=await RDStore.replace(p.state,groups[p.part][1]);close();render(false);
+    const guestData=Season.guestRestore(p.season);
+    const n=await RDStore.replace(p.state,groups[p.part][1],guestData);
+    Season.resume(p.season);close();render(false);
     toast(n?'Копия восстановлена':'Записи уже совпадают');
   });
   A.backup=run(async()=>{
     const s=await RDStore.stats();
-    sheet('Резервные копии','<p>Копии создаются на этом устройстве. После загрузки проверь файл в «Загрузках».</p>'+btn('exp','Экспортировать',false)+btn('imp','Импортировать')+(s.undoAt?btn('rdUndo','Вернуть состояние от '+new Date(s.undoAt).toLocaleString('ru-RU')):'')+(RDStore.hasLegacy()?btn('legacyDark','Архив прежнего режима'):''));
+    sheet('Резервные копии','<p>Здесь можно скачать файл. Копии аккаунта доступны в настройках в разделе «Сохранение данных».</p>'+btn('exp','Экспортировать',false)+btn('imp','Импортировать')+(s.undoAt?btn('rdUndo','Вернуть состояние от '+new Date(s.undoAt).toLocaleString('ru-RU')):'')+(RDStore.hasLegacy()?btn('legacyDark','Архив прежнего режима'):''));
   });
   A.rdUndo=run(async()=>{
     const owner=RDStore.scope,state=await RDStore.readUndo();guard(state);

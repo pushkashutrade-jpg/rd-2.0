@@ -14,7 +14,7 @@ function applyLook(root){
   NB.rm=!!S.still||matchMedia('(prefers-reduced-motion: reduce)').matches;
   root.classList.toggle('still',NB.rm);
 }
-const sectionTitles={design:'Персонализация',privacy:'Конфиденциальность',data:'Данные',system:'Система',other:'Цели и валюта',health:'Состояние RD'};
+const sectionTitles={alerts:'Уведомления',design:'Персонализация',privacy:'Конфиденциальность',data:'Данные',system:'Система',other:'Цели и валюта',health:'Состояние RD'};
 const pref=(i,l,a,v='',x='')=>RW(i,l,chv(esc(v)),a,x);
 const group=(...rows)=>'<div class="grp">'+rows.join('')+'</div>';
 const pageRow=(k,i,info='')=>pref(i,sectionTitles[k],'prefPage',info,'data-k="'+k+'"');
@@ -23,15 +23,16 @@ function settings(){
  const back=k?`<button class="link" data-a="prefPage" data-k="${k==='health'?'system':''}">‹ Назад</button>`:'';
  let body;
  switch(k){
+ case 'alerts':body=RDAlerts.panel();break;
  case 'privacy':body=group(pref(lockIcon,'PIN на устройстве','setPin',hasPin()?'Включён':'Выключен'))+'<small>PIN закрывает экран при запуске и сворачивании. Данные на устройстве остаются без шифрования.</small>';break;
  case 'design':body=appearance();break;
- case 'data':body=group(pageRow('health',ICO.inf))+
+ case 'data':body=RDVault.panel()+group(pageRow('health',ICO.inf))+
  group(pref(ICO.up,'Экспорт','exp'),pref(ICO.dn,'Импорт','imp'),pref(ICO.goal,'Резервные копии','backup'),RDStore.hasLegacy()?pref(lockIcon,'Архив прежнего режима','legacyDark'):'')+group(RW(ICO.tr,'Сбросить историю','','rall','','dg'));break;
  case 'system':body=group(RW(ICO.bell,'Копия по субботам',swt(!S.remOff),'rmt'))+
  group(pageRow('health',ICO.inf),pref(ICO.ref,'Обновления','checkUpdate',updateText),pref(ICO.spk,'История изменений','wn',VER));break;
- case 'health':body='<div class="grp" id="health3" role="status">Загрузка…</div>'+group(pref(ICO.ref,'Обновить показатели','measureLocal'),pref(ICO.ref,'Проверить обновления','checkUpdate'))+'<small>История хранится на этом устройстве. Сохрани копию перед переносом.</small>';break;
+ case 'health':body='<div class="grp" id="health3" role="status">Загрузка…</div>'+group(pref(ICO.ref,'Обновить показатели','measureLocal'),pref(ICO.ref,'Проверить обновления','checkUpdate'))+'<small>Для проверки синхронизации открой «Данные» → «Сохранение данных».</small>';break;
  case 'other':body=preferences();break;
- default:body=group(pref(USER,'Профиль','prof'),RW(PEOPLE,'Сообщество',chv(''),'community'),pageRow('design',SUN,LOOKS[currentLook()][0]),pageRow('privacy',lockIcon))+group(pageRow('other',ICO.goal),pageRow('data',ICO.up),pageRow('system',GEAR))+
+ default:body=(RDCommunity.admin()?group(pref(ICO.goal,'summerd · Управление','seasonAdmin')):'')+group(pref(USER,'Профиль','prof'),RW(PEOPLE,'Сообщество',chv(''),'community'),pageRow('alerts',ICO.bell,RDAlerts.label()),pref(ICO.up,'Сохранение данных','cloudPanel'),pageRow('design',SUN,LOOKS[currentLook()][0]),pageRow('privacy',lockIcon))+group(pageRow('other',ICO.goal),pageRow('data',ICO.up),pageRow('system',GEAR))+
  `<button class="build-info" data-a="wn">RD ${VER} · ${RELEASE}</button>`
  }
  return `<section class="settings"><header class="row sp">${back}<h1>${title}</h1><button class="b gh sm" data-a="go" data-n="0">Готово</button></header>${body}</section>`
@@ -56,13 +57,13 @@ function appearance(){
  <div class="sh2">Язык навигации</div>${choose('lang',[['auto','Русский'],['en','English']])}
  ${group(RW(ICO.spk,'Анимации',swt(!S.still),'toggleStill'))}`
 }
-A.prefPage=({k})=>{settingPage=k;render(false);$('#v').scrollTop=0;if(!NB.rm)$('#v .settings').animate([{opacity:.6,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:190});};
+A.prefPage=({k})=>{settingPage=k;render(false);$('#v').scrollTop=0;if(k==='alerts')RDAlerts.refresh();if(!NB.rm)$('#v .settings').animate([{opacity:.6,transform:'translateX(10px)'},{opacity:1,transform:'none'}],{duration:190});};
 A.toggleStill=()=>{S.still=!S.still;render()};
 A.pickLook=({k})=>{if(!Object.hasOwn(LOOKS,k))return;S.look=k;delete S.accent;render();if(!NB.rm)$('#app').animate([{opacity:.78},{opacity:1}],{duration:220})};
 A.lookOption=({field,k})=>{if(!['accent','mark','lang'].includes(field))return;if(k==='auto')delete S[field];else S[field]=k;render()};
-A.wn=()=>modal(`<h3>RD ${VER}</h3><p>Открой «Сообщество» для общего чата, личных сообщений и заявок в друзья. Участники видят твой уровень и время последнего посещения. Дневник, тренировки и финансы хранятся на устройстве.</p><button class="b" data-a="close">Готово</button>`);
+A.wn=()=>modal(`<h3>RD ${VER}</h3><p>Road to the Dream · summerd. Четыре блока задач в плане и цикле, 15 баллов за уровень с 5 января. Личный рейтинг сезона, приглашения и закрытый чат. Чтобы выйти из чата, смахни вправо.</p><button class="b gh" data-a="close">Готово</button>`);
 A.rall=()=>modal(`<h3>Сбросить историю?</h3><p>Задачи, финансы, тренировки, фото и настройки будут сброшены. Перед сбросом создай копию.</p><button class="b" data-a="exp">Экспорт</button> <button class="b gh" data-a="close">Отмена</button><p><button class="b red" data-a="rallok">Сбросить историю</button></p>`);
-A.rallok=async()=>{if(!confirm('Подтвердить сброс истории?'))return;await RDStore.reset();DR={};close();A.set()};
+A.rallok=async()=>{if(!await rdAsk('После сброса синхронизация применит изменения и на других устройствах.','Сбросить','Сбросить данные RD?','Отмена',true)||!await RDVault.beforeReplace())return;await RDStore.reset();DR={};close();A.set()};
 const bytes=b=>b==null?'—':b<1024?b+' Б':b<1048576?Math.ceil(b/1024)+' КБ':(b/1048576).toFixed(2)+' МБ';
 const stamp3=t=>t?new Date(t).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):'—';
 async function refreshHealth(){

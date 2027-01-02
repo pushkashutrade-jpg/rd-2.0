@@ -1,11 +1,11 @@
 'use strict';
-// A separate Auth session keeps the local diary and its backups independent of chat.
+// Community and private storage share one authenticated identity.
 const RDCloud = (() => {
   const storageKey = 'rd-community-auth';
   let client, starting, user = null;
 
   function updateUser(next) {
-    if ((user?.id || null) === (next?.id || null)) return;
+    if ((user?.id || null) === (next?.id || null) && (next || RDStore.scope==='guest' || !navigator.onLine || localStorage.getItem(storageKey))) return;
     user = next || null;
     dispatchEvent(new Event('rd-auth'));
   }
@@ -41,18 +41,19 @@ const RDCloud = (() => {
     await init();
     const login = fields.login.trim().toLowerCase();
     const password = fields.password;
-    if (mode === 'invite') {
-      const code = fields.code.trim().toLowerCase().replaceAll('-', '');
+    if (mode === 'invite' || mode === 'request') {
+      const code = (fields.code||'').trim().toLowerCase().replaceAll('-', '');
       if (!/^[a-z0-9_]{3,24}$/.test(login)) throw Error('Для логина подойдут 3–24 латинские буквы, цифры и знак _.');
-      if (!/^[0-9a-f]{32}$/.test(code)) throw Error('Вставь код приглашения целиком.');
+      if (mode==='invite' && !/^[0-9a-f]{32}$/.test(code)) throw Error('Вставь код приглашения целиком.');
       if (new TextEncoder().encode(password).length > 72) throw Error('Выбери более короткий пароль.');
       const response = await fetch(RDConfig.url + '/functions/v1/rd-join', {
         method:'POST', headers:{apikey:RDConfig.key, 'Content-Type':'application/json'},
-        body: JSON.stringify({login, password, code}), signal:AbortSignal.timeout(20000)
+        body: JSON.stringify({login, password, mode, code}), signal:AbortSignal.timeout(20000)
       });
       if (!response.ok) {
         const {result} = await response.json();
         throw Error(({
+          limit:'Слишком много регистраций. Попробуй позже.',
           taken:'Логин занят. Выбери другой или войди в существующий аккаунт.',
           format:'Проверь логин, код и длину пароля.',
           password:'Попробуй другой пароль длиной от 10 символов.',
@@ -63,7 +64,7 @@ const RDCloud = (() => {
     const credentials = {email:loginEmail(login), password};
     const result = await client.auth.signInWithPassword(credentials);
     if (result.error) {
-      if (mode === 'invite') throw Error('Аккаунт создан. Нажми «Войти» и введи логин и пароль.');
+      if (mode !== 'login') throw Error('Аккаунт создан. Нажми «Войти» и введи логин и пароль.');
       if (result.error.status === 429) throw Error('Слишком много попыток. Попробуй позже.');
       if (result.error.code === 'email_not_confirmed') throw Error('Подтверди почту по ссылке из письма и войди снова.');
       if (!result.error.status || result.error.status >= 500) throw Error('Нет связи с сервером RD. Повтори вход.');
@@ -84,6 +85,7 @@ const RDCloud = (() => {
   }
 
   async function logout() {
+    await RDAlerts.detach(true);
     const {error} = await client.auth.signOut({scope:'local'});
     if (error) throw error;
     updateUser(null);

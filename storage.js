@@ -1,11 +1,15 @@
 'use strict';
+// RD keeps only the open account in memory. The outbox and the edit are
+// the same IndexedDB row so that a crash cannot separate the two writes.
 const RDStore = window.RDStore = (() => {
   const DB = 'rd-evolution:' + new URL('.', location.href).pathname;
   const stores = ['settings','history','transactions','media'];
   const maps = new Set(['once','done','logs','body']);
   const lists = new Set(['tx','st']);
   const media = new Set(['avatar','buddyAvatar']);
+  const technical = new Set(['seenVer','lastExp','ratesAt','ratesDate','rem','bk','bn','ex','shAt','autoOff','buddyOff','remOff','fxChecked','ratesError']);
   const guest = 'guest';
+  const defaults = fixS({});
   const bad = new Set(['__proto__','prototype','constructor']);
   const isObject = x => x && typeof x === 'object' && !Array.isArray(x);
   const isId = x => ['string','number'].includes(typeof x) && /^[a-zA-Z0-9._:-]{1,120}$/.test(String(x)) && !bad.has(String(x));
@@ -13,6 +17,15 @@ const RDStore = window.RDStore = (() => {
   const assert = (ok, field='данных') => { if (!ok) throw Error('Некорректный формат ' + field) };
   const text = JSON.stringify;
   const copy = x => JSON.parse(text(x));
+  // PostgreSQL jsonb may return object fields in a different order.
+  function same(a,b){
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+    const keys=Object.keys(a);
+    return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]));
+  }
+  const unique = () => crypto.randomUUID ? crypto.randomUUID() :
+    'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => ((crypto.getRandomValues(new Uint8Array(1))[0] & (c==='x'?15:3)) | (c==='x'?0:8)).toString(16));
   const fieldOf = k => k.split(':',1)[0];
   const storeFor = k => media.has(k) ? 'media' : k.startsWith('tx:') ? 'transactions' : k.includes(':') ? 'history' : 'settings';
   const signal = name => window.dispatchEvent(new Event('rd:'+name));
@@ -115,10 +128,12 @@ const RDStore = window.RDStore = (() => {
   }
   // Existing RD actions edit nested objects in place. Observe touched records
   // instead of stringifying a decade of diary and finance data on every tap.
+  let staged=null,historyRev=0;
   function watch(state){
+    historyRev++;
     raw=state;dirtyKeys.clear();
     const seen=new WeakMap();
-    const mark=k=>{if(state===raw){dirtyKeys.add(k);revision++}};
+    const mark=k=>{if(state===raw){dirtyKeys.add(k);revision++;if(k==="done"||k.startsWith("done:")&&k!=="done:"+T())historyRev++}};
     const wrap=(obj,key)=>{
       if(!obj||typeof obj!=='object')return obj;
       if(seen.has(obj))return seen.get(obj);
@@ -173,20 +188,26 @@ const RDStore = window.RDStore = (() => {
       ...stores.map(name=>request(tr.objectStore(name).index('scope').getAll(owner)))]);
     return {info,entries:groups.flat()};
   }
-  function row(key,value,prior,owner,pos){
+  function row(key,value,prior,owner,pos,enqueue=true){
     const deleted=value===undefined, data=deleted?'':text(value);
-    const r={scope:owner,key,raw:data,deleted,pos:prior?.pos??pos};
+    const r={scope:owner,key,raw:data,deleted,rev:prior?.rev||0,pos:prior?.pos??pos};
     if(maps.has(fieldOf(key)))r.date=key.slice(key.indexOf(':')+1);
     if(key.startsWith('tx:')&&!deleted)r.date=value.date;
+    if(owner!==guest&&enqueue&&!technical.has(key)&&(key!=='rates'||raw?.autoRates===false)){
+      r.localId=unique();
+      if(prior?.localId)r.previous=[...(prior.previous||[]),prior.localId].slice(-30);
+      if(prior?.remote){r.remote=prior.remote;r.clash=owner}
+      else r.queued=owner;
+    }
     return r;
   }
-  function rowsOf(state,owner){
+  function rowsOf(state,owner,enqueue){
     let n=0;
-    return [...flatten(state)].map(([key,v])=>row(key,v,null,owner,++n));
+    return [...flatten(state)].map(([key,v])=>row(key,v,null,owner,++n,enqueue&&text(v)!==text(defaults[key])));
   }
   // Compare the scope revision inside the write transaction, including during
   // migration. A stale browser window must never replace a newer snapshot.
-  function commit(changes, next={}, snapshot=null){
+  function commit(changes, next={}, snapshot=null, move=false){
     const owner=scope, expected=meta.generation||0;
     const info={...meta,...next,scope:owner,generation:expected+1};
     return new Promise((resolve,reject)=>{
@@ -198,7 +219,8 @@ const RDStore = window.RDStore = (() => {
       tr.oncomplete=()=>{
         for(const r of changes)rows.set(r.key,r);
         meta=info;
-        channel?.postMessage({owner});
+        channel?.postMessage({owner,move:!!move});
+        if(changes.some(r=>r.queued))signal('dirty');
         signal('store'); resolve();
       };
       const q=m.get(owner);
@@ -207,6 +229,20 @@ const RDStore = window.RDStore = (() => {
         for(const r of changes)tr.objectStore(storeFor(r.key)).put(r);
         if(snapshot){info.undoAt=Date.now();tr.objectStore('undo').put({scope:owner,state:snapshot})}
         m.put(info);
+        if(move){
+          const old=m.get(guest);
+          old.onsuccess=guarded(()=>{
+            if(old.result?.generation!==move.generation){stale=true;tr.abort();return}
+            for(const r of move.entries)tr.objectStore(storeFor(r.key)).delete([guest,r.key]);
+            const history=tr.objectStore('undo');
+            const prior=history.get(guest);
+            prior.onsuccess=guarded(()=>{
+              if(prior.result)history.put({...prior.result,scope:owner});
+              history.delete(guest);
+            });
+            m.put({scope:guest,claimed:true,generation:move.generation+1});
+          });
+        }
       });
     });
   }
@@ -245,6 +281,8 @@ const RDStore = window.RDStore = (() => {
     if(!raw)throw Error('Хранилище ещё не открыто.');
     if(!dirtyKeys.size)return;
     const keys=dirtyKeys;dirtyKeys=new Set();
+    const captured=staged;
+    keys.delete('@season');
     busy++;
     try {
       const changes=[];
@@ -255,20 +293,24 @@ const RDStore = window.RDStore = (() => {
         if(value!==undefined)checkField(key,value);
         changes.push(row(key,value,prior,scope,++pos));
       }
-      if(changes.length)await commit(changes,{pos});
+      if(changes.length||captured)await commit(changes,captured?{pos,season:captured}:{pos});
+      if(captured===staged)staged=null;
       error='';document.getElementById('save-alert')?.remove();
-    }catch(e){for(const k of keys)dirtyKeys.add(k);warn(e);throw e}
+    }catch(e){if(staged)dirtyKeys.add('@season');for(const k of keys)dirtyKeys.add(k);warn(e);throw e}
     finally{busy--}
   }
   function schedule(){
     if(!timer)timer=setTimeout(()=>flush(),70);
+  }
+  function used(state){
+    return Object.keys(state).some(k=>!technical.has(k)&&text(state[k])!==text(defaults[k])&&state[k]!=null);
   }
   async function init(){
     db=await open();
     if('BroadcastChannel' in window){
       channel=new BroadcastChannel(DB);
       channel.onmessage=({data})=>{
-        if(data.owner!==scope)return;
+        if(data.owner!==scope&&!(data.move&&scope===guest))return;
         clearTimeout(refreshTimer);refreshTimer=setTimeout(refresh,100);
       };
     }
@@ -286,7 +328,7 @@ const RDStore = window.RDStore = (() => {
     FRESH=!old;
     const state=old?validate(old):fixS({});
     if(FRESH)state.seenVer=VER;
-    const initial=rowsOf(state,guest);
+    const initial=rowsOf(state,guest,false);
     await commit(initial,{migratedAt:Date.now(),pos:initial.length});
     return watch(state);
   }
@@ -303,10 +345,100 @@ const RDStore = window.RDStore = (() => {
       S=watch(unpack(entries));DR={};render(false);signal('store');
     })}catch(e){warn(e)}
   }
-  async function replace(next,keys=null){
+  async function switchUser(uid,transfer=false){
+    const owner=uid||guest;
+    if(owner===scope)return S;
+    assert(isId(owner),'аккаунта');
+    return serial(async()=>{
+      await persist();
+      const current={scope,meta,rows};
+      const next=await load(owner);
+      if(dirtyKeys.size)await persist();
+      const move=owner!==guest&&!next.info&&scope===guest&&transfer;
+      const view=move?copy(raw):unpack(next.entries);
+      const app=document.getElementById('app'), was=app?.inert;
+      if(app)app.inert=true;
+      try{
+        scope=owner;meta=next.info||{};rows=new Map(next.entries.map(r=>[r.key,r]));
+        if(!next.info){
+          const initial=rowsOf(view,owner,move);
+          await commit(initial,{pos:initial.length,undoAt:move?current.meta.undoAt:null},null,move?{generation:current.meta.generation,entries:current.rows.values()}:false);
+        }
+        S=watch(view);DR={};FRESH=false;
+        signal('scope');return S;
+      }catch(e){scope=current.scope;meta=current.meta;rows=current.rows;throw e}
+      finally{if(app)app.inert=was}
+    });
+  }
+  function pending(limit=100){
+    const owner=scope;
+    return serial(async()=>{
+      if(scope!==owner||owner===guest)return [];
+      await persist();
+      return [...rows.values()].filter(r=>r.queued===owner).slice(0,limit).map(r=>({key:r.key,value:r.deleted?null:JSON.parse(r.raw),rev:r.rev,localId:r.localId,deleted:r.deleted}));
+    });
+  }
+  function checkOwner(owner){if(scope!==owner||owner===guest)throw Error('Аккаунт изменился. Открой синхронизацию снова.')}
+  async function applyRemote(records,owner=scope){
+    return serial(async()=>{
+      checkOwner(owner);
+      await persist();
+      checkOwner(owner);
+      const changed=new Map(), visual=new Set();
+      let pos=meta.pos||rows.size;
+      for(const item of records){
+        const {key,rev,deleted,value,localId}=item;
+        assert(typeof key==='string'&&Number.isSafeInteger(rev)&&rev>0,'ревизии');
+        if(technical.has(key))continue;
+        if(!deleted){safeTree(value);checkField(key,value)}
+        else assert(/^[a-zA-Z][a-zA-Z0-9_]*(?::[a-zA-Z0-9._:-]+)?$/.test(key)&&!bad.has(fieldOf(key)),'удаления');
+        const r=changed.get(key)||rows.get(key);
+        if(rev<=(r?.remote?.rev||r?.rev||0))continue;
+        const remote=row(key,deleted?undefined:value,r,scope,++pos,false);
+        remote.rev=rev;
+        const equal=r&&(r.raw===remote.raw||(!deleted&&!r.deleted&&same(JSON.parse(r.raw),value)));
+        if(r?.localId&&r.localId!==localId&&!equal){
+          if(r.previous?.includes(localId)){
+            changed.set(key,{...r,rev,previous:r.previous.filter(id=>id!==localId)});
+          }else{
+            const conflict={...r,remote,clash:scope};delete conflict.queued;
+            changed.set(key,conflict);
+          }
+        }else {
+          if(!equal)visual.add(key);
+          else remote.raw=r.raw;
+          changed.set(key,remote);
+        }
+      }
+      if(!changed.size)return;
+      await commit([...changed.values()],{pos});
+      if(visual.size){
+        // Keep edits made while IndexedDB was committing the remote batch.
+        const fresh=unpack(rows.values());
+        for(const k of new Set([...visual].map(fieldOf))){
+          if(dirtyKeys.has(k))continue;
+          if(maps.has(k)){
+            for(const key of visual)if(fieldOf(key)===k&&!dirtyKeys.has(key)){
+              const id=key.slice(k.length+1);
+              if(id in fresh[k])raw[k][id]=fresh[k][id];else delete raw[k][id];
+            }
+          }else if(lists.has(k)&&[...dirtyKeys].some(key=>key.startsWith(k+':'))){
+            const touched=[...dirtyKeys].filter(x=>x.startsWith(k+':')).map(x=>x.slice(k.length+1));
+            const local=raw[k].filter(row=>touched.includes(String(row.id)));
+            raw[k]=fresh[k].filter(row=>!touched.includes(String(row.id))).concat(local);
+          }else if(k in fresh)raw[k]=fresh[k];else delete raw[k];
+        }
+        if(!modalOpen()&&!dirty()&&!fieldFocused())render(false);
+        else signal('redraw');
+      }
+      if([...changed.values()].some(r=>r.clash))toast('Есть разные версии записей. Открой «Сохранение данных».');
+    });
+  }
+  async function replace(next,keys=null,guestSeason=null){
     const validated=validate(next);
     const owner=scope;
     return serial(async()=>{
+      if(owner!==scope)throw Error('Аккаунт изменился.');
       await persist();
       const state=keys?validate({...raw,...Object.fromEntries(keys.map(k=>[k,validated[k]]))}):validated;
       const wanted=flatten(state),changes=[];
@@ -316,29 +448,55 @@ const RDStore = window.RDStore = (() => {
         if(v===undefined?!prior||prior.deleted:prior?.raw===text(v))continue;
         changes.push(row(k,v,prior,scope,++pos));
       }
-      if(changes.length){
+      if(changes.length||guestSeason&&owner===guest){
         const target=document.getElementById('app'),was=target?.inert;
         if(target)target.inert=true;
-        try{await commit(changes,{pos},text(raw));S=watch(state);DR={}}
+        try{await commit(changes,guestSeason&&owner===guest?{pos,season:guestSeason}:{pos},text(raw));S=watch(state);DR={}}
         finally{if(target)target.inert=was}
       }
       return changes.length;
     });
   }
+  function conflicts(){return [...rows.values()].filter(r=>r.clash)}
+  async function resolveConflict(localId,mode){
+    await serial(async()=>{
+      await persist();
+      const r=conflicts().find(r=>r.localId===localId);
+      if(!r)throw Error('Запись уже изменилась.');
+      const next=mode==='local'?{...r,localId:unique(),queued:scope,rev:r.remote.rev}:r.remote;
+      delete next.remote;delete next.clash;
+      await commit([next],{},text(raw));
+      if(mode!=='local'){S=watch(unpack(rows.values()));DR={};render(false)}
+    });
+  }
   async function stats(){
-    let bytes=0;
+    let bytes=0,pending=0,conflicts=0;
     const enc=new TextEncoder();
     for(const r of rows.values()){
       bytes+=enc.encode(r.raw).length;
+      if(r.clash)conflicts++;
+      if(r.queued)pending++;
     }
-    return {bytes,lastBackup:meta.lastBackup||raw?.lastExp||null,error,undoAt:meta.undoAt};
+    return {bytes,pending,conflicts,lastBackup:meta.lastBackup||raw?.lastExp||null,error,undoAt:meta.undoAt};
   }
   window.addEventListener('beforeunload',event=>{
     if(dirtyKeys.size||busy||error){event.preventDefault();event.returnValue=''}
   });
-  return {init,validate,stats,replace,
-    get scope(){return scope},get revision(){return revision},get ready(){return !!raw},
+  function recover(entries){
+    assert(Array.isArray(entries)&&entries.length,'копии');
+    return validate(unpack(entries.map(({key,value},pos)=>{
+      safeTree(value);checkField(key,value);return row(key,value,null,scope,pos,false);
+    })));
+  }
+  return {init,validate,recover,used:()=>used(raw),known:async uid=>!!(await load(uid)).info,switchUser,pending,applyRemote,stats,replace,conflicts,resolveConflict,
+    get historyRev(){return historyRev},
+    pastHit(day){return raw.done[day]?.length?new Set(raw.done[day]):null},
+    get season(){return staged||meta.season},
+    stageSeason(value){staged=structuredClone(value);dirtyKeys.add('@season');schedule()},
+    get scope(){return scope},get revision(){return revision},get queued(){return [...rows.values()].some(r=>r.queued)||dirtyKeys.size>0},get ready(){return !!raw},
     get transactions(){return raw?.tx||S.tx},
+    getCursor:async()=>meta.cursor||0,
+    setCursor:(n,owner=scope)=>serial(async()=>{checkOwner(owner);assert(Number.isSafeInteger(n)&&n>=0);if(n>(meta.cursor||0))await commit([],{cursor:n})}),
     save:schedule,flush:()=>serial(persist).then(()=>true,()=>false),
     reset:()=>replace(fixS({})),
     hasLegacy:()=>{try{return !!localStorage.getItem('rd2_dm')}catch{return false}},
